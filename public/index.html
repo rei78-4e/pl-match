@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLマッチング</title>
+<meta name="claude:search" content="プログラミング言語との相性を診断するスワイプ式アプリ。コード片と設計思想のカードを左右に振り分けると、トップ画面から始め、途中で相性のよい言語とマッチし、45言語の相性も見られる。ピンクの地に大きなカードが重なるマッチングアプリ風の画面。Programming language matching quiz, personality-test style.">
+<meta name="description" content="コードと思想をスワイプして、相性のいい言語と出会う。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PLマッチング">
+<meta property="og:title" content="PLマッチング">
+<meta property="og:description" content="コードと思想をスワイプして、相性のいい言語と出会う。">
+<meta property="og:url" content="https://pl-match.78.cc/">
+<meta property="og:image" content="https://pl-match.78.cc/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="pl-share" content="m/">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ff9dbd,#3d0d27);--ink:light-dark(#2b0719,#ffe3ed);--card:light-dark(#fff,#22061a);--soft:light-dark(#ffc4d8,#5c1a3d);--hot:light-dark(#c4004f,#ff7dab);--sun:#ffe04d;--code:#2b0719;
+--mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.2}
+button,a.btn{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:0;border-radius:99px;min-height:44px;padding:8px 20px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+pre{margin:0;font:15px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+pre{container-type:inline-size}pre code{display:block;font:inherit;white-space:pre;font-size:min(var(--max,16px),calc(100cqi/(var(--n)*.61)))}
+pre .k{color:#ff8fb5}pre .t{color:#8fe3ff}pre .s{color:#b6f09c}pre .n{color:#ffe04d}pre .f{color:#d9c2ff}pre .o{color:#ffab85}pre .c{color:#b896a8}
+.ph,.ph *{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}h1.ph,h2,.ph strong,.cap strong,.lead p{text-wrap:balance}
+button{-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{height:100%}.fan{pointer-events:none;text-align:left}
+#top .band{padding:clamp(48px,6vw,84px) max(5vw,20px)}
+#top .in{max-width:1100px;margin:auto}
+#top .first{height:100%;min-height:540px;max-height:860px;overflow:clip;padding:28px 20px 24px;container-type:inline-size}
+.lead{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;text-align:center}
+.lead h1{font-size:min(13.5cqi,76px);line-height:1.1;margin-bottom:10px;white-space:nowrap}
+.lead p{font-size:17px}
+.go{display:grid;gap:8px;width:100%;max-width:400px;margin:0 auto}
+.go button{min-height:58px;font-size:18px}.go .cont{min-height:44px;background:none;font-size:16px}.go .main{background:light-dark(#c4004f,#ff7dab);color:light-dark(#fff,#2b0719)}
+.fan{position:relative;align-self:center;justify-self:center;height:min(88%,430px);aspect-ratio:4/5;max-width:74cqi}
+#fan .card:nth-child(1){transform:rotate(-11deg) translateX(-11%)}#fan .card:nth-child(2){transform:rotate(10deg) translateX(11%)}#fan .card:nth-child(3){transform:rotate(-2deg)}
+.fan .card.top{cursor:default}.fan .code pre{padding:66px 18px 12px}.fan .idea strong{font-size:24px}.fan .stamp.r{opacity:1;top:18px}.fan .cap{padding:12px 18px 14px}.fan .cap strong{font-size:16px}.fan .cap span{display:none}
+@media(min-width:900px){#top .first{max-height:none;padding:40px 5vw}.lead{grid-template:1fr auto auto 1fr/1fr 1fr;column-gap:48px;text-align:left}.lead h1{font-size:min(7cqi,84px)}.lead .txt{grid-area:2/1}.lead .go{grid-area:3/1;margin:26px 0 0}.fan{grid-area:1/2/5/3;height:min(80%,520px)}}
+#top h2{font-size:clamp(28px,5vw,42px);margin-bottom:16px!important}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:36px 56px;align-items:center}
+.how p+p{margin-top:12px}
+.dir{display:grid;grid-template-columns:1fr 120px 1fr;gap:12px;align-items:center;justify-items:center;text-align:center;font-weight:800;font-size:18px}
+.dir i{width:120px;height:156px;border-radius:20px;background:var(--bg);display:grid;place-items:center;font:700 30px var(--mono)}
+.dir span:nth-child(1),.dir span:last-child{grid-column:1/-1}.dir span:nth-child(2){justify-self:end}.dir span:nth-child(4){justify-self:start}
+.dark{background:#2b0719;color:#ffe3ed}
+.names{display:flex;flex-wrap:wrap;gap:2px 22px;font-size:clamp(22px,4vw,36px);font-weight:800;line-height:1.4;margin-top:22px}
+.names span:nth-child(5n+2){color:#ffe04d}.names span:nth-child(7n+4){color:#ff9dbd}
+.poles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 48px;margin-top:22px}
+.poles div{font-size:15px;display:grid;grid-template-columns:1fr 24px 1fr;gap:8px;align-items:center;padding:10px 0;border-bottom:2px solid var(--soft);font-weight:700}
+.poles div::before{content:"";order:1;height:4px;border-radius:4px;background:var(--hot)}.poles span+span{order:2;text-align:right}
+</style>
+<main id="top" hidden>
+<section class="band first"><div class="in lead">
+  <div class="txt"><h1>PLマッチング</h1><p class="ph">コードと思想をスワイプして、<br>相性のいい言語と出会う。</p></div>
+  <div class="fan" id="fan" aria-hidden="true"></div>
+  <div class="go"><button class="main" data-go="play">はじめる</button><button data-go="new" class="cont">最初から</button></div>
+</div></section>
+<section class="band white"><div class="in how"><div>
+  <h2>直感で振り分ける</h2>
+  <p>カードには、短いコードか、言語設計の考え方がひとつ。言語名は伏せてあるので、知名度に引っぱられません。</p>
+  <p>続けていると、相性のいい言語とマッチします。最初は10枚目。全48枚で6言語に出会えます。</p>
+</div><div class="dir"><span>大好き</span><span>合わない</span><i aria-hidden="true">λ</i><span>好き</span><span>わからない</span></div></div></section>
+<section class="band dark"><div class="in"><h2>待っている45言語</h2><p>定番から、研究用の言語、記号だけで書く言語まで。</p><div class="names" id="names"></div></div></section>
+<section class="band"><div class="in"><h2>相性を決める15の好み</h2><p>選んだカードから好みを読み取り、各言語の特徴と照らし合わせます。言語側の点数は制作時に付けた目安です。</p><div class="poles" id="poles"></div>
+  <div class="go" style="margin-top:32px"><button class="main" data-go="play">はじめる</button></div><p style="margin-top:16px;font-size:14px;text-align:center">登録も通信も不要。回答はこのブラウザの中にだけ残ります。</p></div></section>
+</main>
+<style>
+#play{height:calc(100% - 62px);min-height:500px;max-width:560px;margin:auto;padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
+#play h1{font-size:20px;text-align:center}#home{background:none;padding:4px 16px}#play{justify-content:center}
+@media(max-width:600px){#play{overflow:clip}}
+#deck{flex:1;max-height:600px;position:relative;margin-bottom:14px;touch-action:none;user-select:none;-webkit-user-select:none}
+.card{position:absolute;inset:0;border-radius:28px;background:var(--card);overflow:hidden;display:flex;flex-direction:column;transition:transform .28s ease-out,opacity .28s;box-shadow:0 3px 0 #2b071933}
+.card.top{cursor:grab}.card.drag{transition:none;cursor:grabbing}
+.card.back1{transform:translateY(10px) scale(.96)}.card.back2{transform:translateY(20px) scale(.92)}
+.code pre{flex:1;background:var(--code);color:#ffe3ed;padding:26px 22px;display:flex;align-items:center;font-size:clamp(14px,4vw,18px)}
+.code pre code{width:100%;--max:18px}
+.card .cap{padding:16px 22px 18px}
+.cap strong{display:block;font-size:18px;line-height:1.45}
+.cap span,.idea span{font-size:14px}
+.idea{background:var(--c);color:#2b0719;padding:28px 26px;justify-content:space-between}
+.idea strong{font-size:clamp(26px,7.4vw,38px);line-height:1.35;text-wrap:balance;word-break:auto-phrase}
+.idea p{font-size:16px;line-height:1.7}
+.stamp{position:absolute;top:26px;padding:6px 16px;border-radius:12px;font-size:24px;font-weight:800;opacity:0;pointer-events:none;background:#fff;color:#2b0719}
+.stamp.l{right:20px;transform:rotate(9deg)}.stamp.r{left:20px;transform:rotate(-9deg);background:#c4004f;color:#fff}.stamp.u{left:50%;top:44%;transform:translateX(-50%);background:var(--sun);white-space:nowrap}
+#acts{display:flex;justify-content:center;align-items:center;gap:12px}
+#acts button{width:50px;height:50px;padding:0;border-radius:50%;display:grid;place-items:center;transition:transform .12s}
+#acts button:active{transform:scale(.88)}
+#acts .big{width:68px;height:68px}
+#acts svg,#nav svg{width:52%;fill:none;stroke:currentColor;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
+#love{background:var(--sun)!important;color:#2b0719!important}#yes{color:var(--hot)!important}
+#nav{position:fixed;inset:auto 0 0;height:62px;background:var(--card);display:flex;justify-content:center;z-index:2}
+#nav button{flex:0 1 200px;border-radius:0;font-size:14px;padding:4px;opacity:.6;position:relative}
+#nav button[aria-current=page]{opacity:1;color:var(--hot);box-shadow:inset 0 3px var(--hot)}
+#nav i{font-style:normal;display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:20px;background:#c4004f;color:#fff}
+@keyframes pop{from{opacity:0;transform:scale(.8)}60%{transform:scale(1.05)}}
+@keyframes hint{30%{transform:translateX(34px) rotate(3deg)}65%{transform:translateX(-34px) rotate(-3deg)}}
+.hint{animation:hint 1.1s .5s ease-in-out}
+.end{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center}
+#result{padding-bottom:62px}
+</style>
+<main id="play">
+  <h1><button id="home" aria-label="PLマッチングのトップへ">PLマッチング</button></h1>
+  <div id="deck" aria-live="polite"></div>
+  <div id="acts">
+    <button id="undo" aria-label="ひとつ戻す"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button id="no" class="big" aria-label="合わない"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    <button id="love" aria-label="大好き"><svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 3 2.7 5.8 6.3.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/></svg></button>
+    <button id="yes" class="big" aria-label="好き"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 20z"/></svg></button>
+    <button id="skip" aria-label="わからない"><svg viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></button>
+  </div>
+</main>
+
+<style>
+#result .band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+#result .in{max-width:1100px;margin:auto}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;align-items:center}
+.hero h1{font-size:clamp(44px,11vw,88px);line-height:1;margin:6px 0 12px;overflow-wrap:anywhere}
+.hero .pct{font-size:24px;font-weight:800}
+.hero pre{background:var(--code);color:#ffe3ed;border-radius:28px;padding:30px 26px;font-size:16px}
+.hero p+p{margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.white{background:var(--card)}
+.flow{display:flex;flex-direction:column;gap:26px}.flow .in{width:100%}.flow.new .list{order:1}.up{text-align:center}.up .tog{margin:0}.flow .met{margin-bottom:0}
+.yay{font-size:clamp(26px,7vw,40px);font-weight:800;line-height:1.2;color:var(--hot)}.new .yay,.new h1,.new .hero pre{animation:pop .45s ease-out both}.new h1{animation-delay:.12s}.new .hero pre{animation-delay:.24s}
+.tog{margin-top:18px;width:100%;max-width:400px;background:var(--ink);color:var(--bg)}
+#cont{background:light-dark(#c4004f,#ff7dab);color:light-dark(#fff,#2b0719)}
+#sheet{margin-top:16px;background:var(--card);border-radius:22px;padding:16px;max-width:460px}#sheet .row{margin-top:10px}#pic{display:block;width:100%;aspect-ratio:1200/630;border-radius:12px;background:var(--soft)}#sheet p{margin-top:10px;font-size:14px}#sheet textarea{margin-top:16px}#sheet .btn,#sheet button{background:var(--soft)}
+#sheet textarea{width:100%;display:block;font:inherit;line-height:1.5;color:var(--ink);background:none;border:2px solid var(--soft);border-radius:12px;padding:10px;resize:vertical}
+h2{font-size:26px;margin-bottom:18px!important}
+.ax{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 14px;padding:12px 0}
+.ax span:nth-child(2){text-align:right}.ax .on{font-weight:800}
+.trk{grid-column:1/-1;position:relative;height:34px}
+.trk::before{content:"";position:absolute;inset:8px 0 auto;height:4px;border-radius:4px;background:var(--soft)}
+.trk i{position:absolute;top:0;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--hot)}
+.trk i.la{background:none;border:3px solid var(--ink)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:8px 48px}
+.key{font-size:14px;margin-bottom:8px!important}.key i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--hot);vertical-align:-2px;margin-right:4px}.key i+i,.key i.la{background:none;border:3px solid var(--ink);margin-left:14px}
+details.lang{border-top:2px solid var(--soft)}
+details.lang summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;cursor:pointer;list-style:none}
+details.lang summary::-webkit-details-marker{display:none}
+summary b{font-size:19px}summary em{font-style:normal;font-weight:800}
+summary u{grid-column:1/-1;height:8px;border-radius:8px;background:var(--soft);text-decoration:none;overflow:hidden}
+summary u i{display:block;height:100%;background:var(--hot)}
+details.lang div{padding:2px 0 18px}details.lang pre{background:var(--code);color:#ffe3ed;border-radius:16px;padding:16px;margin:10px 0;font-size:14px}
+a{color:inherit}
+.rev{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.rev{align-items:start}.rev div{background:var(--card);border-radius:20px;overflow:hidden}.rev pre{background:var(--code);color:#ffe3ed;padding:16px;font-size:13px}.rev p{padding:10px 16px;font-weight:700}
+.met{display:flex;gap:12px;overflow-x:auto;padding:4px 4px 8px;margin-bottom:26px}.met button{flex:none;width:104px;height:124px;border-radius:20px;padding:10px 6px;line-height:1.25;overflow-wrap:anywhere}.met button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.met small{display:block;margin-top:6px;font-size:13px}
+</style>
+<main id="result" hidden></main>
+<nav id="nav"><button id="tabP">さがす</button><button id="tabR">マッチ<i id="cnt" hidden></i></button></nav>
+
+<script>
+{
+// 軸: [キー, −側, ＋側]。各言語・各カードはこの順の値(言語は −2〜2)を持つ
+const AX=[['ty','動的に書く','静的型で守る'],['pu','状態を書き換える','不変・関数型'],['ob','オブジェクトなし','オブジェクト指向'],['ll','メモリは任せる','メモリを操る'],['mn','機能が豊富','小さな核'],['mt','マクロ不要','言語を拡張する'],['ec','無名でも平気','エコシステム重視'],['sy','言葉で読ませる','記号で圧縮'],['ex','察してくれる','すべて明示'],['cc','並行性は不問','並行が得意'],['pf','証明までは不要','型で証明する'],['sc','ビルドして固める','対話的に試す'],['un','文法は多彩','構文が均一'],['ar','要素ごとに処理','配列ごと演算'],['dc','手順を書く','関係を宣言する']];
+const K=AX.map(a=>a[0]);
+
+// id | 名前 | ベクトル | URL | ひとこと | 注意点 | コード
+const LANGS=String.raw`
+py|Python|-1 -1 1 -2 -1 -1 2 -2 -1 -1 -2 2 -1 1 -1|https://www.python.org|読みやすさと圧倒的なライブラリ。思いついたらすぐ動く。|型は後付けで、実行速度は遅い。|squares = [n * n for n in range(10)
+           if n % 2 == 0]
+~~
+js|JavaScript|-2 0 1 -2 -1 -1 2 0 -2 1 -2 2 -1 -1 -1|https://developer.mozilla.org/docs/Web/JavaScript|ブラウザがあればどこでも動く。関数も気軽に渡せる。|暗黙の型変換など、歴史的な癖が多い。|const add = a => b => a + b;
+[1, 2, 3].map(add(10));
+~~
+ts|TypeScript|2 0 1 -2 -2 1 2 0 0 1 -1 0 -1 -1 -1|https://www.typescriptlang.org|JavaScriptの資産に、表現力の高い型を重ねられる。|型は実行時に消え、健全性も完全ではない。|type Shape =
+  | { kind: "circle"; r: number }
+  | { kind: "rect"; w: number; h: number };
+~~
+rb|Ruby|-2 0 2 -2 -2 1 1 -1 -2 -1 -2 2 -1 -1 -1|https://www.ruby-lang.org|書く人の楽しさを優先した、すべてがオブジェクトの言語。|何でも変えられるぶん、大規模では追いにくい。|%w[lisp ml smalltalk]
+  .map(&:upcase)
+  .each { |s| puts s }
+~~
+go|Go|1 -2 0 0 2 -2 2 -1 2 2 -2 -1 -1 -1 -2|https://go.dev|覚えることが少なく、誰が書いても似たコードになる。|表現力は意図的に抑えられている。|ch := make(chan int)
+go func() { ch <- 42 }()
+fmt.Println(<-ch)
+~~
+rs|Rust|2 1 0 2 -2 1 2 1 2 1 0 -2 -1 -1 -1|https://www.rust-lang.org|GCなしのメモリ安全。代数的データ型とパターンマッチも揃う。|所有権に慣れるまで時間がかかる。|let total: u32 = xs.iter()
+    .filter(|x| **x > 0)
+    .sum();
+~~
+c|C|0 -2 -2 2 1 0 2 1 0 -1 -2 -2 -1 -1 -2|https://www.c-language.org|機械にいちばん近い共通語。言語そのものは小さい。|未定義動作とメモリ破壊は自分の責任。|size_t len(const char *s) {
+  const char *p = s;
+  while (*p) p++;
+  return p - s;
+}
+~~
+cpp|C++|1 -1 1 2 -2 2 2 1 -1 0 -1 -2 -2 0 -2|https://isocpp.org|抽象化しても速い。使える道具は何でも入っている。|仕様が巨大で、流派も分かれる。|template <class T>
+T sum(const std::vector<T>& v) {
+  return std::accumulate(
+    v.begin(), v.end(), T{});
+}
+~~
+zig|Zig|1 -2 -1 2 2 1 -1 0 2 0 -2 -2 -1 -1 -2|https://ziglang.org|隠れた制御フローも隠れた確保もない、現代のC。|仕様がまだ変わりやすい。|fn max(comptime T: type, a: T, b: T) T {
+    return if (a > b) a else b;
+}
+~~
+odin|Odin|1 -2 -2 2 1 -1 -1 0 2 -1 -2 -2 -1 1 -2|https://odin-lang.org|データ指向の素直な低レベル言語。ゲーム制作に向く。|利用者も情報もまだ少ない。|sum := 0
+for x in ([]int{1, 2, 3}) {
+    sum += x
+}
+~~
+nim|Nim|1 -1 0 1 -1 2 -1 -1 0 0 -1 0 -1 -1 -1|https://nim-lang.org|Python風の見た目でCへコンパイル。マクロも強い。|コミュニティが小さい。|import std/sequtils
+echo @[1, 2, 3].mapIt(it * it)
+~~
+java|Java|1 -1 2 -1 -1 -1 2 -2 1 1 -1 -2 -1 -1 -2|https://dev.java|長く使われる大規模システムの定番。互換性が堅い。|定型的な記述が多い。|record Point(int x, int y) {
+  Point move(int d) {
+    return new Point(x + d, y);
+  }
+}
+~~
+kt|Kotlin|2 0 2 -1 -2 0 2 -1 -1 1 -1 -1 -1 -1 -1|https://kotlinlang.org|Javaの資産を使いながら、短く安全に書ける。|機能が多く、JVMが中心。|val names = users
+    .filter { it.age >= 20 }
+    .map { it.name }
+~~
+cs|C#|2 0 2 0 -2 0 2 -1 0 1 -1 -1 -1 -1 0|https://dotnet.microsoft.com/languages/csharp|LINQやasyncなど、実用機能を積極的に取り込む。|機能の蓄積で言語が大きい。|var q = from n in nums
+        where n > 3
+        select n * n;
+~~
+swift|Swift|2 0 1 0 -2 0 1 -1 1 1 -1 -1 -1 -1 -1|https://www.swift.org|値型とOptionalを軸にした、Apple環境の標準。|Apple以外での利用はまだ限られる。|if let user = find(id) {
+    print("Hello, \(user.name)")
+}
+~~
+scala|Scala|2 1 2 -1 -2 2 1 1 -1 1 0 0 -1 -1 0|https://www.scala-lang.org|オブジェクト指向と関数型を本気で統合した言語。|書き方の幅が広く、学ぶ量も多い。|enum Expr:
+  case Num(n: Int)
+  case Add(a: Expr, b: Expr)
+~~
+hs|Haskell|2 2 -2 -2 -1 0 0 2 2 0 1 0 -1 -1 1|https://www.haskell.org|純粋・遅延評価。無限リストも型クラスも自然に扱える。|遅延評価では、メモリの使われ方が読みにくい。|primes = sieve [2..]
+  where sieve (p:xs) =
+          p : sieve [x | x <- xs, x ${'`'}mod${'`'} p /= 0]
+~~
+ml|OCaml|2 1 0 -1 0 -1 0 1 0 0 0 0 -1 -1 -1|https://ocaml.org|推論が効く静的型と実用性の均衡。コンパイルも速い。|再帰にはrecが必要で、標準ライブラリは控えめ。|let rec sum = function
+  | [] -> 0
+  | x :: xs -> x + sum xs
+~~
+sml|Standard ML|2 1 -2 -1 2 -2 -2 0 1 -1 1 0 0 -1 -1|https://smlfamily.github.io|形式的に定義された小さなML。意味論の学習に向く。|実用ライブラリは少なく、更新もゆるやか。|fun map f [] = []
+  | map f (x::xs) = f x :: map f xs
+~~
+fs|F#|2 1 1 -1 -1 0 1 0 0 1 -1 1 -1 0 0|https://fsharp.org|.NETの資産が使えるML系。パイプで流れるように書ける。|.NET側のAPIはC#前提のものが多い。|[1 .. 10]
+|> List.filter (fun x -> x % 2 = 0)
+|> List.sum
+~~
+elm|Elm|2 2 -2 -2 2 -2 -1 0 2 -1 0 0 0 -1 0|https://elm-lang.org|実行時例外を出しにくい、親切なWeb画面向け言語。|用途はブラウザに限られ、更新はゆっくり。|update msg n =
+    case msg of
+        Inc -> n + 1
+        Dec -> n - 1
+~~
+gleam|Gleam|2 2 -2 -2 2 -2 -1 0 2 2 -1 0 0 -1 -1|https://gleam.run|小さく親切な静的型の関数型言語。BEAMとJSで動く。|型クラスもマクロもないぶん、記述は率直になる。|[1, 2, 3]
+|> list.map(fn(x) { x * 2 })
+|> int.sum
+~~
+ex|Elixir|-1 2 -1 -2 -1 2 1 -1 -1 2 -2 2 -1 -1 -1|https://elixir-lang.org|落ちても立て直すErlangの強さを、快適な構文で。|型検査は段階的で、静的型言語ほど強くない。|"a b c"
+|> String.split()
+|> Enum.map(&String.upcase/1)
+~~
+erl|Erlang|-2 2 -2 -2 1 -1 0 0 1 2 -2 1 0 -1 0|https://www.erlang.org|軽量プロセスと監視ツリーで、止まらない系を作る。|構文が独特で、文字列処理は得意ではない。|loop(N) ->
+  receive
+    inc -> loop(N + 1);
+    {get, P} -> P ! N, loop(N)
+  end.
+~~
+clj|Clojure|-2 2 -2 -2 1 2 1 0 -1 1 -2 2 2 -1 0|https://clojure.org|不変データとREPLを中心に据えた、実用的なLisp。|JVMの起動時間とエラーメッセージに癖がある。|(->> (range 10)
+     (filter even?)
+     (map #(* % %))
+     (reduce +))
+~~
+scm|Scheme|-2 1 -2 -2 2 1 -2 0 0 -1 -1 2 2 -1 -1|https://www.scheme.org|数個の規則から全部を組み立てる、極小のLisp。|処理系ごとにライブラリや方言が分かれる。|(define (compose f g)
+  (lambda (x) (f (g x))))
+~~
+rkt|Racket|-1 1 0 -2 -1 2 -1 -1 0 0 0 2 2 -1 0|https://racket-lang.org|言語を作るための言語。新しい構文を気軽に実験できる。|業務での採用例は少ない。|#lang racket
+(define-syntax-rule (unless* c e)
+  (if c (void) e))
+~~
+cl|Common Lisp|-1 -1 1 0 -2 2 -1 0 -1 0 -2 2 2 -1 -1|https://lisp-lang.org|動いているプログラムを、動かしたまま育てる。|標準は大きく、古い名前も多い。|(defmacro while (test &body body)
+  ${'`'}(loop (unless ,test (return))
+         ,@body))
+~~
+coal|Coalton|2 2 -2 0 0 2 -2 0 1 -1 0 1 2 -1 -1|https://coalton-lang.github.io|Common Lispの中で動く、Haskell風の静的型付き関数型。|資料が少なく、Common Lispの知識も要る。|(coalton-toplevel
+  (declare twice ((:a -> :a) -> :a -> :a))
+  (define (twice f x) (f (f x))))
+~~
+janet|Janet|-2 -1 -1 -1 2 2 -2 0 0 0 -2 2 2 -1 -1|https://janet-lang.org|単体で配れる小さなLisp。スクリプトや組み込みに向く。|利用者が少なく、ライブラリも限られる。|(def xs [1 2 3])
+(print (sum (map |(* $ $) xs)))
+~~
+lua|Lua|-2 -1 0 -1 2 0 0 -1 -1 0 -2 2 1 -1 -2|https://www.lua.org|データ構造はテーブルひとつ。組み込みの名手。|標準ライブラリは最小限で、添字は1から。|local t = { x = 1 }
+setmetatable(t, {
+  __index = function(_, k) return k end
+})
+~~
+pl|Perl|-2 -1 0 -2 -2 1 0 2 -2 -1 -2 2 -2 -1 -1|https://www.perl.org|文字列処理の切れ味と「やり方はいくつもある」精神。|後から読む側の負担が大きい。|while (<>) {
+  print if /error/i;
+}
+~~
+php|PHP|-1 -2 1 -2 -2 -2 2 -1 -2 -1 -2 1 -2 -1 -2|https://www.php.net|Webに置けば動く。実務の情報量が豊富。|標準関数の命名に一貫性がない。|<?php
+$n = array_map(fn($x) => $x * 2, [1, 2, 3]);
+echo implode(",", $n);
+~~
+r|R|-2 0 0 -2 -1 1 1 0 -2 -2 -2 2 -1 2 0|https://www.r-project.org|統計と可視化が日常語になっている。|汎用のアプリ開発には向かない。|m <- tapply(iris$Sepal.Length,
+            iris$Species, mean)
+barplot(m)
+~~
+jl|Julia|0 0 -1 0 -1 2 0 0 -1 1 -2 2 -1 2 -1|https://julialang.org|数式に近い書き味で、数値計算が速い。|初回の実行ではコンパイルを待つことがある。|f(x) = 2x^2 + 1
+f.([1, 2, 3])
+~~
+apl|APL|-2 0 -2 -1 1 -2 -2 2 -2 -1 -1 2 1 2 0|https://aplwiki.com|思考を記号に圧縮する、配列言語の原点。|専用の記号と入力方法を覚える必要がある。|avg ← +⌿ ÷ ≢
+avg 3 1 4 1 5
+~~
+uiua|Uiua|-2 1 -2 -1 1 0 -2 2 -1 -1 -1 2 2 2 -1|https://www.uiua.org|スタックと配列を記号でつなぐ。絵や音も出せる。|実験的で、仕様が変わりやすい。|÷⧻⟜/+ [3 1 4 1 5]
+~~
+forth|Forth|-2 -2 -2 2 2 2 -2 1 0 -2 -2 2 2 -2 -2|https://forth-standard.org|単語を積み上げて、自分専用の言語を育てる。|スタックの状態は頭の中で追う。|: square  dup * ;
+: cube    dup square * ;
+3 cube .
+~~
+pro|Prolog|-2 1 -2 -2 2 1 -2 0 -1 -1 0 2 1 -2 2|https://www.swi-prolog.org|関係を書くと、答えは処理系が探す。|探索の順番を理解しないと停止しないことがある。|parent(tom, ann).
+parent(ann, joe).
+grand(X, Z) :- parent(X, Y), parent(Y, Z).
+~~
+idr|Idris|2 2 -2 -1 0 1 -2 1 2 -1 2 0 -1 -1 0|https://www.idris-lang.org|依存型を普通のプログラミングに持ち込む。|研究色が濃く、ライブラリは少ない。|append : Vect n a -> Vect m a
+      -> Vect (n + m) a
+~~
+lean|Lean|2 2 -1 -1 -2 2 0 2 1 0 2 1 -1 -1 1|https://lean-lang.org|定理証明と実用プログラミングが同じ言語に同居する。|学ぶ概念が多く、証明には根気が要る。|theorem and_swap' (h : p ∧ q) : q ∧ p :=
+  ⟨h.2, h.1⟩
+~~
+koka|Koka|2 2 -2 0 2 -1 -2 0 2 0 0 -1 0 -1 -1|https://koka-lang.github.io|副作用を型に書き、ハンドラで意味を与える。|研究用言語で、実用ライブラリは少ない。|fun safe-div(x : int, y : int) : exn int
+  if y == 0 then throw("zero")
+  else x / y
+~~
+roc|Roc|2 2 -2 0 1 -2 -2 -1 1 0 -1 0 -1 -1 -1|https://www.roc-lang.org|推論の効く純粋関数型を、速く親しみやすく。|開発途上で、変更が続いている。|double = |n| n * 2
+List.map([1, 2, 3], double)
+~~
+uni|Unison|2 2 -2 -2 0 -2 -2 0 2 2 0 1 0 -1 0|https://www.unison-lang.org|コードを名前ではなく内容のハッシュで管理する。|専用のコード管理に合わせる必要がある。|factorial : Nat -> Nat
+factorial n = product (range 1 (n + 1))
+~~
+st|Smalltalk|-2 -1 2 -2 2 0 -2 -2 -1 -1 -2 2 2 -1 -2|https://pharo.org|オブジェクトとメッセージだけで世界を作る。|専用環境の中で開発する文化。|(1 to: 10)
+  select: [:n | n even]
+  thenCollect: [:n | n squared]
+`.trim().split('\n~~\n').map(s=>{const p=s.split('|'),[id,name,v,url,good,bad]=p;return{id,name,v:v.split(' ').map(n=>n/2),url,good,bad,code:p.slice(6).join('|').replaceAll("${'`'}",'`')}});
+const L=Object.fromEntries(LANGS.map(l=>[l.id,l]));
+
+// カード: [周, 種類, 重み, 本文, 補足, 言語id]。1周目で全軸に触れる
+const C=(r,w,code,q,lang)=>({r,w,code,q,lang}),I=(r,w,t,n)=>({r,w,t,n});
+const CARDS=[
+C(1,'pu2 ty1 sy1','qsort []     = []\nqsort (p:xs) =\n  qsort [x | x <- xs, x < p]\n  ++ [p] ++\n  qsort [x | x <- xs, x >= p]','定義をそのまま書いたら、並べ替えになる','hs'),
+C(1,'ll2 pu-1 mn1','void copy(char *d, const char *s) {\n  while ((*d++ = *s++))\n    ;\n}','番地を直接歩いて、1バイトずつ写す','c'),
+C(1,'un2 mn1 pu1','(define (fold f z xs)\n  (if (null? xs)\n      z\n      (f (car xs)\n         (fold f z (cdr xs)))))','括弧と式だけ。文法はこれで全部','scm'),
+C(1,'ob2 sc1 ex-1 ty-1','class Integer\n  def minutes = self * 60\nend\n\n5.minutes  # => 300','組み込みの整数にも、後からメソッドを足す','rb'),
+C(1,'ex2 mn1 sy-1','f, err := os.Open(name)\nif err != nil {\n    return err\n}\ndefer f.Close()','エラーは値。|毎回その場で処理する','go'),
+C(1,'ar2 sy2','avg ← +⌿ ÷ ≢\n\navg 3 1 4 1 5','「合計 割る 個数」を|記号だけで書く','apl'),
+C(1,'dc2 un1','ancestor(X, Y) :- parent(X, Y).\nancestor(X, Y) :-\n  parent(X, Z),\n  ancestor(Z, Y).\n\n?- ancestor(Who, joe).','関係だけ書いて、答えは探してもらう','pro'),
+C(1,'cc2 pu1','loop(N) ->\n  receive\n    inc      -> loop(N + 1);\n    {get, P} -> P ! N, loop(N)\n  end.','状態を持つのは変数ではなく、小さなプロセス','erl'),
+C(1,'pf2 ty1','theorem swap (h : p ∧ q) : q ∧ p :=\n  ⟨h.2, h.1⟩','型が命題、プログラムが証明','lean'),
+C(1,'ty2 pu1 ob-1','type expr =\n  | Num of int\n  | Add of expr * expr\n\nlet rec eval = function\n  | Num n -> n\n  | Add (a, b) -> eval a + eval b','形を型で決めて、場合分けで処理する','ml'),
+C(1,'mt2 un1','(defmacro while (test &body body)\n  `(loop\n     (unless ,test (return))\n     ,@body))','ほしい制御構文は、自分で作る','cl'),
+C(1,'sc1 ec1 ty-1 sy-1','import json\n\nfor user in json.load(open("u.json")):\n    if user["age"] >= 20:\n        print(user["name"])','数行で用事を片付ける','py'),
+I(1,'ty2 ex1','コンパイラに|怒られるのは、|優しさだ','実行する前に間違いを知りたい。'),
+I(1,'sc2 ty-1','型を考える前に、|まず動かしたい','試して、見て、直す。その速さが大事。'),
+I(1,'pu2','一度決めた値は、|変わらないでほしい','更新したければ新しい値を作ればいい。'),
+I(1,'mn2','言語仕様は、|一日で読み切れる|量がいい','機能を足すより、規則を減らす。'),
+I(1,'ll2','メモリの置き場所は、|自分で決めたい','いつ確保し、いつ解放するかまで把握する。'),
+I(1,'mt2','言語に不満なら、|言語のほうを|変える','問題に合わせた構文を作って書く。'),
+I(1,'ec2','ライブラリと|求人の多さは、|正義だ','困ったとき、検索すれば答えがある。'),
+I(1,'ob2','データと振る舞いは、|ひとまとめがいい','オブジェクトに頼めば、自分で処理してくれる。'),
+I(1,'ex2 ty1 pu1','副作用は、|型に書いてあって|ほしい','読むだけで、何が起こりうるか分かる。'),
+I(1,'cc2','落ちるのは前提。|すぐ立ち直ればいい','小さく分けて、壊れた部分だけ再起動する。'),
+I(1,'sy2','記号で済むなら、|記号がいい','全体が一目に収まるほうが理解しやすい。'),
+I(1,'pf2','プログラムと証明は、|同じものだ','テストより、正しいことの証明がほしい。'),
+C(2,'ll1 ty1 ex2 mn-1',"fn longest<'a>(a: &'a str, b: &'a str)\n    -> &'a str {\n    if a.len() > b.len() { a } else { b }\n}",'参照がいつまで有効かを、|型に書く','rs'),
+C(2,'ob2 sy-1 ec1 ex1','public class Counter {\n  private int count = 0;\n\n  public void increment() {\n    this.count++;\n  }\n}','長くても、役割と公開範囲がはっきりしている','java'),
+C(2,'ex2 pu1 ty1 ec-1','fun ask-name() : console string\n  println("name?")\n  "koka"\n\nfun half(n : int) : exn int\n  if n.is-odd then throw("odd")\n  else n / 2','戻り値の隣に、起こりうる作用が並ぶ','koka'),
+C(2,'mn2 un2 ll1','variable count\n: square  dup * ;\n: tick    1 count +! ;\n\n5 square .','単語をスタックの上でつなぐだけ','forth'),
+C(2,'ty2 mn-1 ec1','type Elem<T> =\n  T extends (infer U)[] ? U : never;\n\ntype N = Elem<number[]>;  // number','型の世界でも計算する','ts'),
+C(2,'ll2 ex2 mn1','const buf = try allocator.alloc(u8, 1024);\ndefer allocator.free(buf);','メモリを確保する道具まで、|引数で渡す','zig'),
+C(2,'pu1 sc1 ty-1 cc1','"the quick brown fox"\n|> String.split()\n|> Enum.map(&String.capitalize/1)\n|> Enum.join(" ")','値を上から下へ流していく','ex'),
+C(2,'mn2 sc1 ty-1','local Dog = {}\nDog.__index = Dog\n\nfunction Dog.new(name)\n  return setmetatable({name = name}, Dog)\nend','クラスはない。テーブルから組み立てる','lua'),
+C(2,'mt2 ll1 mn-2 ty1','template <int N>\nstruct Fact {\n  static constexpr int v =\n    N * Fact<N - 1>::v;\n};\ntemplate <> struct Fact<0> {\n  static constexpr int v = 1;\n};','コンパイル中に階乗を計算し終える','cpp'),
+C(2,'ar2 sc1','f(x) = 2x^2 + 3x + 1\n\nxs = 0:0.1:10\nys = f.(xs)','数式の見た目のまま、配列全体に適用する','jl'),
+C(2,'ob2 un2 mn1','x > 0\n  ifTrue: [ \'plus\' ]\n  ifFalse: [ \'minus or zero\' ]','ifすら構文ではなく、オブジェクトへのメッセージ','st'),
+C(2,'un1 pu2 sc1 ty-1','(->> orders\n     (filter :paid)\n     (map :price)\n     (reduce +))','普通のデータを、普通の関数に通す','clj'),
+I(2,'mn-2','書き方は、|何通りもあるほど|楽しい','場面に合わせて、いちばん気持ちいい書き方を選ぶ。'),
+I(2,'ll-2','メモリのことは、|忘れていたい','片付けは処理系の仕事。'),
+I(2,'mt-2','マクロは、|他人のコードを|読みにくくする','どの現場でも同じ構文で読めるほうがいい。'),
+I(2,'ec-2','誰も知らない|言語ほど、燃える','情報がないなら、処理系のソースを読む。'),
+I(2,'sy-2','コードは、|文章のように|読めるべきだ','少し長くても、単語で書いてあるほうがいい。'),
+I(2,'ex-2','細かいことは、|察してほしい','よくある場面では、書かなくても動くのが理想。'),
+I(2,'dc2','「どうやるか」より|「何がほしいか」|だけ書きたい','手順は処理系に考えさせる。'),
+I(2,'ob-2','継承は、|一生使わなくていい','データと関数があれば足りる。'),
+I(2,'un2','コードもデータも、|同じ形であって|ほしい','特別な構文は少ないほど美しい。'),
+I(2,'ar2','ループを書いたら、|負けだ','配列を丸ごとひとつの値として扱う。'),
+I(2,'sc-2','ビルドして、|実行ファイルを|1個渡したい','相手の環境に処理系を入れさせない。'),
+I(2,'pu-1 ex-1','状態は、その場で|書き換えるのが|素直だ','機械の動きに合わせて、上から順に書く。')
+].map((c,i)=>({...c,i,w:c.w.split(' ').map(s=>[K.indexOf(s.slice(0,2)),+s.slice(2)])}));
+const MEET=[10,16,24,32,40,48]; // この枚数に答えるたび、1言語とマッチする
+
+// 答え: -1 合わない / 0 わからない / 1 好き / 2 大好き
+function judge(ans){
+  const sum=K.map(()=>0),abs=K.map(()=>0),bonus={};
+  for(const[i,s]of ans){ if(!s)continue;
+    const c=CARDS[i],k=s<0?-.8:s;
+    for(const[a,w]of c.w){sum[a]+=k*w;abs[a]+=Math.abs(w)}
+    if(c.lang)bonus[c.lang]=k*.03;
+  }
+  const u=sum.map((s,a)=>abs[a]?Math.max(-1,Math.min(1,s/abs[a])):0);
+  const imp=sum.map((s,a)=>Math.abs(s)/(abs[a]+1)), tot=imp.reduce((a,b)=>a+b,0)||1;
+  const rank=LANGS.map(l=>{
+    let f=0;for(let a=0;a<K.length;a++)f+=imp[a]*(1-Math.abs(u[a]-l.v[a])/2);
+    return{l,f:Math.max(0,Math.min(1,f/tot+(bonus[l.id]||0)))};
+  }).sort((a,b)=>b.f-a.f);
+  return{u,imp,rank};
+}
+
+const $=i=>document.getElementById(i),KEY='pl-match-v2';
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 言語ごとの予約語。コメント・文字列・識別子の規則は下の LEX で切り替える
+const KW=Object.fromEntries(`py for in if else import def return|js const let return|ts type interface extends infer kind|rb class def end puts do|go func if return defer make chan nil|rs let fn if else mut|c const while return if|cpp template struct static constexpr return const|zig fn const try defer return if else comptime|odin for in|nim import echo|java record return new public private class void int|kt val var fun it|cs var from in where select|swift if let print|scala enum case|hs where let in|ml let rec function type of match with|sml fun|fs fun let|elm case of|gleam fn|ex do end|erl receive end|clj |scm define if lambda let|rkt define-syntax-rule if void|cl defmacro loop unless return|coal coalton-toplevel declare define|janet def print|lua local function return end|pl while print if|php echo fn|r mean|jl function end|pro |idr |lean theorem|koka fun if then else val throw|roc |uni |st |forth variable`.split('|').map(l=>{const[a,...b]=l.trim().split(' ');return[a,new Set(b)]}));
+const LISP=['clj','scm','rkt','cl','coal','janet'],DASH=[...LISP,'koka'],Q1=['py','js','rb','pl','php','lua','st'];
+const COM={hash:['py','rb','pl','r','jl','nim','ex','janet'],dash:['hs','lua','elm','idr','lean','uni'],pct:['erl','pro'],semi:['clj','scm','rkt','cl','coal'],none:['apl','uiua','forth','ml','sml','st','roc']};
+const comment=g=>COM.hash.includes(g)?'#.*':COM.dash.includes(g)?'--.*':COM.pct.includes(g)?'%.*':COM.semi.includes(g)?';.*':COM.none.includes(g)?'(?!)':'\\/\\/.*';
+const LEX={};
+const lex=g=>LEX[g]??=new RegExp(`(?<k>#lang \\w+|<\\?php)|(?<c>${comment(g)})|(?<s>"[^"\\n]*"${Q1.includes(g)?"|'[^'\\n]*'":''}${g==='rb'?'|%w\\[[^\\]]*\\]':''}${g==='pl'?'|\\/\\w+\\/\\w*':''})|(?<n>\\b\\d+(?:\\.\\d+)?)|(?<w>${DASH.includes(g)?"[A-Za-z_](?:[\\w!?*]|-(?=\\w)|->(?=\\w))*":"[A-Za-z_][\\w']*[!?]?"})|(?<o>[^\\s\\w"(){}\\[\\],;.]+)`,'g');
+const tok=(src,g)=>{const o=[];let at=0;
+  for(const m of src.matchAll(lex(g))){
+    const q=m.groups,w=m[0],end=m.index+w.length;let c=q.k?'k':q.c?'c':q.s?'s':q.n?'n':q.o?'o':'';
+    if(q.w)c=KW[g]?.has(w)?'k':/^[A-Z]/.test(w)?'t':(LISP.includes(g)?src[m.index-1]==='(':src[end]==='(')?'f':'';
+    o.push(['',src.slice(at,m.index)],[c,w]);at=end}
+  o.push(['',src.slice(at)]);return o};
+const hl=(src,g)=>tok(src,g).map(([c,w])=>c?`<span class="${c}">${esc(w)}</span>`:esc(w)).join('');
+const pre=(s,g)=>`<pre><code style="--n:${Math.max(...s.split('\n').map(l=>l.length))}">${hl(s,g)}</code></pre>`;
+// 文節の切れ目だけで改行させる: 単語境界のうち「ひらがな等 → それ以外」の変わり目に <wbr> を置く。文中の | は手で決めた改行
+const seg=globalThis.Intl?.Segmenter&&new Intl.Segmenter('ja',{granularity:'word'});
+const chunks=s=>{if(!seg)return[...s];const o=[''];let b='';for(const{segment:w}of seg.segment(s)){if(/[ぁ-ん、。]$/.test(b)&&!/^[ぁ-ん、。」）)]/.test(w))o.push('');o[o.length-1]+=w;b=w}return o};
+const ph=s=>s.includes('|')?s.split('|').map(ph).join('<br>'):seg?chunks(s).map(esc).join('<wbr>'):esc(s);
+
+// シェア用画像(1200×630)。pct があれば結果、なければ言語紹介
+const TC={k:'#ff8fb5',t:'#8fe3ff',s:'#b6f09c',n:'#ffe04d',f:'#d9c2ff',o:'#ffab85',c:'#b896a8'};
+function picture(l,pct,hits=[]){
+  const c=document.createElement('canvas');c.width=1200;c.height=630;const g=c.getContext('2d');
+  const css=getComputedStyle(document.body),sans=css.fontFamily,mono=css.getPropertyValue('--mono');
+  const say=(t,x,y,px,col,w=800,max=560)=>{do g.font=`${w} ${px}px ${sans}`;while(g.measureText(t).width>max&&(px-=2)>12);g.fillStyle=col;g.fillText(t,x,y)};
+  const card=(rot,col,x=915,y=312,w=500,h=460)=>{g.save();g.translate(x,y);g.rotate(rot);g.fillStyle=col;g.beginPath();g.roundRect(-w/2,-h/2,w,h,38);g.fill()};
+  g.fillStyle='#ff9dbd';g.fillRect(0,0,1200,630);
+  card(-.12,'#d9c2ff');g.restore();card(.13,'#ffe04d');g.restore();card(.03,'#2b0719');
+  const rows=l.code.split('\n');let px=30;do g.font=`${px}px ${mono}`;while((Math.max(...rows.map(t=>g.measureText(t).width))>430||rows.length*px*1.6>390)&&--px>8);
+  let y=-(rows.length-1)*px*.8+px*.35;const x0=-215;let x=x0;
+  for(const[k,w]of tok(l.code,l.id))w.split('\n').forEach((t,i)=>{if(i){y+=px*1.6;x=x0}g.fillStyle=TC[k]||'#ffe3ed';g.fillText(t,x,y);x+=g.measureText(t).width});
+  g.restore();
+  const ink='#2b0719',hot='#c4004f';
+  if(pct!=null){say('マッチしました',64,122,44,hot);say(l.name,60,250,120,ink);say(`相性 ${pct}%`,64,340,60,ink);hits.forEach((t,i)=>say(t,64,410+i*46,30,ink,600))}
+  else{say(l.name,60,250,120,ink);g.font=`600 30px ${sans}`;let t='',ly=330;for(const w of chunks(l.good)){if(g.measureText(t+w).width>540){g.fillText(t,64,ly);ly+=46;t=''}t+=w}g.fillText(t,64,ly)}
+  if(l.name!=='PLマッチング')say('PLマッチング',64,574,30,ink);
+  return c;
+}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const mix=r=>{const p=k=>shuffle(CARDS.filter(c=>c.r===r&&!!c.code===k).map(c=>c.i)),a=p(true),b=p(false),o=[];while(a.length||b.length){if(a.length)o.push(a.pop());if(b.length)o.push(b.pop())}return o};
+const fresh=()=>({order:[...mix(1),...mix(2)],ans:[],met:[],seen:0,view:'top'});
+let S=fresh();
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.order.length===CARDS.length&&o.order.every(i=>CARDS[i])&&Array.isArray(o.ans)&&Array.isArray(o.met)&&o.met.every(i=>L[i]))S=o}catch{}
+if(!S.ans.length)S.view='top';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const HUES=['#ffe04d','#8fe3ff','#ffb27a','#d9c2ff','#fff'];
+
+function face(c,pos){
+  const st=pos?'':'<span class="stamp l">合わない</span><span class="stamp r">好き</span><span class="stamp u">大好き</span>';
+  const cls=`card ${pos?'back'+pos:'top'}`,h=pos?' aria-hidden="true"':'';
+  return c.code?`<article class="${cls} code"${h}>${pre(c.code,c.lang)}<div class="cap"><strong class="ph">${ph(c.q)}</strong><span>言語名はマッチするまで秘密</span></div>${st}</article>`
+  :`<article class="${cls} idea" style="--c:${HUES[c.i%5]}"${h}><span>この考え方、どう？</span><strong class="ph">${ph(c.t)}</strong><p class="ph">${ph(c.n)}</p>${st}</article>`;
+}
+const answered=()=>S.ans.filter(a=>a[1]).length;
+function draw(){
+  save();
+  const res=S.view==='result',top=S.view==='top';$('top').hidden=!top;$('nav').hidden=top;$('play').hidden=res||top;$('result').hidden=!res;
+  if(top){const n=S.ans.length;document.querySelectorAll('#top .main').forEach(b=>b.textContent=n?'続きから':'はじめる');document.querySelector('.cont').hidden=!n;return}
+  if(res){S.seen=S.met.length;save()}
+  const nu=S.met.length-S.seen;$('cnt').hidden=!nu;$('cnt').textContent=nu;
+  $('tabP').toggleAttribute('aria-current',false);$('tabR').toggleAttribute('aria-current',false);
+  $(res?'tabR':'tabP').setAttribute('aria-current','page');
+  if(res)return showResult();
+  const n=S.ans.length,end=n>=CARDS.length;
+  $('deck').innerHTML=end?'<div class="end"><h2>カードは全部見ました</h2><button id="toR">マッチを見る</button><button id="again2">最初からやり直す</button></div>':[2,1,0].filter(k=>n+k<CARDS.length).map(k=>face(CARDS[S.order[n+k]],k)).join('');
+  if(end){$('toR').onclick=()=>go('result');$('again2').onclick=reset}
+  else if(!n)$('deck').querySelector('.top').classList.add('hint');
+  for(const b of ['no','skip','love','yes'])$(b).disabled=end;
+  $('undo').disabled=!n;
+}
+const go=v=>{if(busy)return;if(v!=='result')justMet=null;S.view=v;draw();scrollTo(0,0)};
+function meet(){
+  const n=S.ans.length;if(S.met.length>=MEET.filter(m=>m<=n).length||!answered())return;
+  const hit=judge(S.ans).rank.find(r=>!S.met.includes(r.l.id));
+  S.met.push(hit.l.id);focusId=justMet=hit.l.id;go('result');
+}
+let focusId=null,justMet=null;
+let busy=false;
+function answer(s){
+  if(busy||S.view!=='play')return;
+  const el=$('deck').querySelector('.top');if(!el)return;
+  busy=true;el.classList.remove('drag','hint');
+  const [x,y,r]={'-1':[-130,10,-18],'1':[130,10,18],'2':[0,-130,0],'0':[0,130,0]}[s];
+  el.style.transform=`translate(${x}%,${y}%) rotate(${r}deg)`;el.style.opacity=0;
+  const q=el.querySelector({'-1':'.l','1':'.r','2':'.u'}[s]);if(q)q.style.opacity=1;
+  setTimeout(()=>{busy=false;S.ans.push([S.order[S.ans.length],s]);draw();meet()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
+}
+function undo(){if(!busy&&S.view==='play'&&S.ans.length){S.ans.pop();draw()}}
+
+let d=null;
+const aim=(x,y)=>Math.abs(x)>Math.abs(y)?(x>0?1:-1):(y<0?2:0);
+$('deck').addEventListener('pointerdown',e=>{const el=e.target.closest('.top');if(!el||busy||d||e.button)return;d={el,id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp};el.classList.remove('hint');el.classList.add('drag');try{$('deck').setPointerCapture(e.pointerId)}catch{}});
+$('deck').addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const x=e.clientX-d.x,y=e.clientY-d.y,a=aim(x,y),o=Math.min(1,Math.hypot(x,y)/90);d.el.style.transform=`translate(${x}px,${y}px) rotate(${x/18}deg)`;for(const[k,v]of[['.l',-1],['.r',1],['.u',2]])d.el.querySelector(k).style.opacity=a===v?o:0});
+function drop(e,ok){if(!d||e.pointerId!==d.id)return;const x=e.clientX-d.x,y=e.clientY-d.y,h=Math.hypot(x,y),{el,t}=d;d=null;el.classList.remove('drag');
+  if(ok&&(h>90||h>35&&h/(e.timeStamp-t)>.6))answer(aim(x,y));else{el.style.transform='';el.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0)}}
+$('deck').addEventListener('pointerup',e=>drop(e,true));$('deck').addEventListener('pointercancel',e=>drop(e,false));
+$('no').onclick=()=>answer(-1);$('skip').onclick=()=>answer(0);$('love').onclick=()=>answer(2);$('yes').onclick=()=>answer(1);
+$('undo').onclick=undo;$('tabP').onclick=()=>go('play');$('tabR').onclick=()=>{focusId=justMet=null;go('result')};
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;if(S.view!=='play'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const s={ArrowLeft:-1,ArrowRight:1,ArrowUp:2,ArrowDown:0}[e.key];if(s!==undefined){e.preventDefault();answer(s)}else if(e.key==='z'||e.key==='Backspace')undo()});
+
+const pc=f=>Math.round(f*100);
+function langRow({l,f}){return`<details class="lang"><summary><b>${l.name}</b><em>${pc(f)}%</em><u><i style="width:${pc(f)}%"></i></u></summary><div><p class="ph">${ph(l.good)}</p>${pre(l.code,l.id)}<p class="ph">注意点: ${ph(l.bad)}</p><a href="${l.url}">公式・関連サイト</a></div></details>`}
+function showResult(){
+  const R=$('result');
+  if(!S.met.length||!answered()){R.innerHTML='<section class="band"><div class="in"><h2>まだマッチがありません</h2><p>カードをスワイプしていると、相性のいい言語が現れます。</p><div class="row"><button id="back">スワイプする</button></div></div></section>';$('back').onclick=()=>go('play');return}
+  const{u,imp,rank}=judge(S.ans),met=rank.filter(r=>S.met.includes(r.l.id)),rest=rank.filter(r=>!S.met.includes(r.l.id));
+  const top=met.find(r=>r.l.id===focusId)||met[0],b=top.l;
+  const ax=K.map((k,a)=>({a,g:imp[a],d:Math.abs(u[a]-b.v[a])})).filter(o=>o.g>.12).sort((x,y)=>y.g-x.g);
+  const side=o=>AX[o.a][u[o.a]>0?2:1];
+  const hit=ax.filter(o=>o.d<=.65).slice(0,3),miss=ax.filter(o=>o.d>=.95)[0];
+  const fresh1=justMet===b.id,left=S.ans.length<CARDS.length;
+  const known=g=>S.reveal||!left||S.met.includes(g);
+  const liked=S.ans.filter(([i,s])=>s>0&&CARDS[i].code).sort((x,y)=>y[1]-x[1]);
+  const tog=liked.some(([i])=>left&&!S.met.includes(CARDS[i].lang))?`<button class="tog" aria-pressed="${!!S.reveal}">${S.reveal?'言語名をまた隠す':'コードの言語名をすべて明かす'}</button>`:'';
+  const text=`PLマッチングで${b.name}とマッチしました（相性${pc(top.f)}%）\n${met.length>1?'ほかのマッチ: '+met.filter(r=>r!==top).slice(0,3).map(r=>r.l.name).join('、')+'\n':''}#PLマッチング`;
+  R.innerHTML=`
+<section class="band"><div class="flow${fresh1?' new':''}">${tog?`<div class="in up">${tog}</div>`:''}<div class="in list"><h2>マッチした言語</h2><div class="met">${met.map(r=>`<button data-id="${r.l.id}" aria-pressed="${r===top}">${r.l.name}<small>${pc(r.f)}%</small></button>`).join('')}</div></div><div class="in hero"><div>
+  ${fresh1?'<p class="yay">マッチしました</p>':''}<p class="pct">相性 ${pc(top.f)}%</p><h1>${b.name}</h1><p class="ph">${ph(b.good)}</p>
+  ${hit.length?`<p class="ph">決め手は「${hit.map(side).join('」<wbr>「')}」。</p>`:''}
+  ${miss?`<p class="ph">ずれているのは<wbr>「${side(miss)}」という好み。</p>`:''}<p class="ph">注意点: ${ph(b.bad)}</p>
+  <div class="row">${left?'<button id="cont">スワイプを続ける</button>':''}<button id="share">シェア</button><a class="btn" href="${b.url}">サイトを見る</a><button id="again">最初から</button></div>
+  <div id="sheet" hidden><img id="pic" alt="${b.name}とのマッチ結果の画像"><p id="tip" class="ph">画像をコピーして、<wbr>Xの投稿欄に貼り付けると<wbr>添付できます。</p><div class="row"><button id="cpic">画像をコピー</button><a class="btn" id="dl" download="pl-match-${b.id}.png" hidden>画像を保存</a></div><textarea id="stext" rows="4" aria-label="シェアする文章">${esc(text)}</textarea><div class="row"><button id="copy">文章をコピー</button><a class="btn" id="tox" target="_blank" rel="noopener">Xに投稿</a></div></div>
+</div>${pre(b.code,b.id)}</div></div></section>
+<section class="band white"><div class="in"><h2 class="ph">あなたの好みと<wbr>${b.name}の位置</h2><p class="key"><i></i>あなた<i class="la"></i>${b.name}</p><div class="two">${ax.slice(0,8).map(o=>`<div class="ax"><span class="${u[o.a]<0?'on':''}">${AX[o.a][1]}</span><span class="${u[o.a]>0?'on':''}">${AX[o.a][2]}</span><div class="trk"><i style="left:${3+47*(u[o.a]+1)}%"></i><i class="la" style="left:${3+47*(b.v[o.a]+1)}%"></i></div></div>`).join('')}</div></div></section>
+${liked.length?`<section class="band"><div class="in"><h2>好きだったコード</h2><div class="rev">${liked.map(([i,s])=>`<div>${pre(CARDS[i].code,CARDS[i].lang)}<p>${known(CARDS[i].lang)?L[CARDS[i].lang].name:'まだ秘密'}${s>1?'（大好き）':''}</p></div>`).join('')}</div>${tog}</div></section>`:''}
+<section class="band white"><div class="in"><details><summary style="cursor:pointer;font-weight:700;min-height:44px">まだ出会っていない${rest.length}言語</summary><div class="two">${rest.map(langRow).join('')}</div></details></div></section>`;
+  $('again').onclick=reset;
+  R.querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>{focusId=e.dataset.id;justMet=null;go('result')});
+  R.querySelectorAll('.tog').forEach((e,i)=>e.onclick=()=>{const y=e.getBoundingClientRect().top;S.reveal=!S.reveal;draw();const n=$('result').querySelectorAll('.tog')[i];n.focus({preventScroll:true});scrollBy(0,n.getBoundingClientRect().top-y)});
+  const on=R.querySelector('.met [aria-pressed=true]');on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-20;
+  if(left)$('cont').onclick=()=>go('play');
+  // 単体のサイトとして開いているときは、URL付きでOSの共有画面を使う。使えなければ画面内の共有欄を出す
+  const own=self===parent&&/^https?:/.test(location.protocol),dir=document.querySelector('meta[name=pl-share]')?.content;
+  const url=own?dir?new URL(`${dir}${b.id}/`,location.href).href:location.href.split('#')[0]:'';
+  let blob=null;picture(b,pc(top.f),hit.map(side)).toBlob(x=>{const i=$('pic');if(!i||!x)return;blob=x;const f=new FileReader;f.onload=()=>{i.src=$('dl').href=f.result;$('dl').hidden=self!==parent};f.readAsDataURL(x)});
+  $('cpic').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);$('cpic').textContent='コピーしました'}catch{$('tip').textContent='ここではコピーできません。画像を長押しか右クリックで保存してください。'}};
+  if(url)$('stext').value+='\n'+url;
+  const link=()=>$('tox').href='https://x.com/intent/post?text='+encodeURIComponent($('stext').value);link();$('stext').oninput=link;
+  const sheet=()=>{const h=$('sheet');h.hidden=!h.hidden;if(!h.hidden)h.scrollIntoView({block:'nearest'})};
+  $('share').onclick=async()=>{
+    const files=blob?[new File([blob],`pl-match-${b.id}.png`,{type:'image/png'})]:[];
+    if(!own||!matchMedia('(pointer:coarse)').matches||!navigator.share)return sheet();
+    try{await navigator.share(files.length&&navigator.canShare?.({files})?{files,text:$('stext').value}:{text,url})}catch(e){if(e.name!=='AbortError')sheet()}};
+  $('copy').onclick=async()=>{const t=$('stext'),c=$('copy');try{await navigator.clipboard.writeText(t.value);c.textContent='コピーしました'}catch{t.select();c.textContent=document.execCommand('copy')?'コピーしました':'文章を選択しました'}};
+}
+function reset(){focusId=justMet=null;S=fresh();S.view='play';draw();scrollTo(0,0)}
+document.querySelectorAll('#top .in:not(.lead) h2,#top .in:not(.lead) p').forEach(e=>{e.className='ph';e.innerHTML=ph(e.textContent)});
+$('fan').innerHTML=[[13,1],[15,1],[9,0]].map(([i,k])=>face(CARDS[i],k)).join('');
+$('names').innerHTML=LANGS.map(l=>`<span>${l.name}</span>`).join('');
+$('poles').innerHTML=AX.map(a=>`<div><span>${a[1]}</span><span>${a[2]}</span></div>`).join('');
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='new'?reset():go('play'));
+$('home').onclick=()=>go('top');
+draw();
+globalThis.__pl={LANGS,CARDS,judge,K,picture};
+}
+</script>
+</body>
+</html>
