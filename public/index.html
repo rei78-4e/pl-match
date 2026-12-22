@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PLマッチング</title>
-<meta name="claude:search" content="プログラミング言語との相性を診断するスワイプ式アプリ。コード片と設計思想のカードを左右に振り分けると、トップ画面から始め、途中で相性のよい言語とマッチし、45言語の相性も見られる。ピンクの地に大きなカードが重なるマッチングアプリ風の画面。Programming language matching quiz, personality-test style.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="claude:search" content="プログラミング言語との相性を診断するスワイプ式アプリ。トップ画面から始め、コード片や設計思想のカードを左右に振り分けると、途中で相性のよい言語とマッチし、45言語との相性も見られる。ピンクの地に大きなカードが重なるマッチングアプリ風の画面。Programming language matching quiz, personality-test style.">
 <meta name="description" content="コードと思想をスワイプして、相性のいい言語と出会う。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PLマッチング">
@@ -101,6 +102,10 @@ button{-webkit-tap-highlight-color:transparent}
 #acts button{width:50px;height:50px;padding:0;border-radius:50%;display:grid;place-items:center;transition:transform .12s}
 #acts button:active{transform:scale(.88)}
 #acts .big{width:68px;height:68px}
+#acts button{position:relative}
+#acts button::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 10px);left:50%;translate:-50% 4px;padding:5px 12px;border-radius:99px;background:var(--ink);color:var(--card);font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s,translate .12s;z-index:10}
+@media(hover:hover){#acts button:hover::after{opacity:1;translate:-50% 0}}
+#acts button:focus-visible::after{opacity:1;translate:-50% 0}
 #acts svg,#nav svg{width:52%;fill:none;stroke:currentColor;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
 #love{background:var(--sun)!important;color:#2b0719!important}#yes{color:var(--hot)!important}
 #nav{position:fixed;inset:auto 0 0;height:62px;background:var(--card);display:flex;justify-content:center;z-index:2}
@@ -117,11 +122,11 @@ button{-webkit-tap-highlight-color:transparent}
   <h1><button id="home" aria-label="PLマッチングのトップへ">PLマッチング</button></h1>
   <div id="deck" aria-live="polite"></div>
   <div id="acts">
-    <button id="undo" aria-label="ひとつ戻す"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
-    <button id="no" class="big" aria-label="合わない"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
-    <button id="love" aria-label="大好き"><svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 3 2.7 5.8 6.3.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/></svg></button>
-    <button id="yes" class="big" aria-label="好き"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 20z"/></svg></button>
-    <button id="skip" aria-label="わからない"><svg viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></button>
+    <button id="undo" aria-label="ひとつ戻す" data-tip="ひとつ戻す（Z）"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button id="no" class="big" aria-label="合わない" data-tip="合わない（←）"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    <button id="love" aria-label="大好き" data-tip="大好き（↑）"><svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 3 2.7 5.8 6.3.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/></svg></button>
+    <button id="yes" class="big" aria-label="好き" data-tip="好き（→）"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 20z"/></svg></button>
+    <button id="skip" aria-label="わからない" data-tip="わからない（↓）"><svg viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></button>
   </div>
 </main>
 
@@ -169,7 +174,7 @@ a{color:inherit}
 <script>
 {
 // 軸: [キー, −側, ＋側]。各言語・各カードはこの順の値(言語は −2〜2)を持つ
-const AX=[['ty','動的に書く','静的型で守る'],['pu','状態を書き換える','不変・関数型'],['ob','オブジェクトなし','オブジェクト指向'],['ll','メモリは任せる','メモリを操る'],['mn','機能が豊富','小さな核'],['mt','マクロ不要','言語を拡張する'],['ec','無名でも平気','エコシステム重視'],['sy','言葉で読ませる','記号で圧縮'],['ex','察してくれる','すべて明示'],['cc','並行性は不問','並行が得意'],['pf','証明までは不要','型で証明する'],['sc','ビルドして固める','対話的に試す'],['un','文法は多彩','構文が均一'],['ar','要素ごとに処理','配列ごと演算'],['dc','手順を書く','関係を宣言する']];
+const AX=[['ty','動的に書く','静的型で守る'],['pu','状態を書き換える','不変・関数型'],['ob','オブジェクトなし','オブジェクト指向'],['ll','メモリは任せる','メモリを操る'],['mn','機能が豊富','最小限の仕様'],['mt','マクロ不要','言語を拡張する'],['ec','無名でも平気','エコシステム重視'],['sy','言葉で読ませる','記号で圧縮'],['ex','察してくれる','すべて明示'],['cc','並行性は不問','並行処理が得意'],['pf','証明までは不要','型で証明する'],['sc','ビルドして固める','対話的に試す'],['un','文法は多彩','構文が均一'],['ar','要素ごとに処理','配列ごと演算'],['dc','手順を書く','関係を宣言する']];
 const K=AX.map(a=>a[0]);
 
 // id | 名前 | ベクトル | URL | ひとこと | 注意点 | コード
@@ -208,7 +213,7 @@ T sum(const std::vector<T>& v) {
     v.begin(), v.end(), T{});
 }
 ~~
-zig|Zig|1 -2 -1 2 2 1 -1 0 2 0 -2 -2 -1 -1 -2|https://ziglang.org|隠れた制御フローも隠れた確保もない、現代のC。|仕様がまだ変わりやすい。|fn max(comptime T: type, a: T, b: T) T {
+zig|Zig|1 -2 -1 2 2 1 -1 0 2 0 -2 -2 -1 -1 -2|https://ziglang.org|隠れた制御フローもメモリ確保もない、現代のC。|仕様がまだ変わりやすい。|fn max(comptime T: type, a: T, b: T) T {
     return if (a > b) a else b;
 }
 ~~
@@ -262,7 +267,7 @@ elm|Elm|2 2 -2 -2 2 -2 -1 0 2 -1 0 0 0 -1 0|https://elm-lang.org|実行時例外
         Inc -> n + 1
         Dec -> n - 1
 ~~
-gleam|Gleam|2 2 -2 -2 2 -2 -1 0 2 2 -1 0 0 -1 -1|https://gleam.run|小さく親切な静的型の関数型言語。BEAMとJSで動く。|型クラスもマクロもないぶん、記述は率直になる。|[1, 2, 3]
+gleam|Gleam|2 2 -2 -2 2 -2 -1 0 2 2 -1 0 0 -1 -1|https://gleam.run|小さく親切な静的型の関数型言語。BEAMとJSで動く。|型クラスもマクロもないぶん、記述が冗長になりやすい。|[1, 2, 3]
 |> list.map(fn(x) { x * 2 })
 |> int.sum
 ~~
@@ -270,7 +275,7 @@ ex|Elixir|-1 2 -1 -2 -1 2 1 -1 -1 2 -2 2 -1 -1 -1|https://elixir-lang.org|落ち
 |> String.split()
 |> Enum.map(&String.upcase/1)
 ~~
-erl|Erlang|-2 2 -2 -2 1 -1 0 0 1 2 -2 1 0 -1 0|https://www.erlang.org|軽量プロセスと監視ツリーで、止まらない系を作る。|構文が独特で、文字列処理は得意ではない。|loop(N) ->
+erl|Erlang|-2 2 -2 -2 1 -1 0 0 1 2 -2 1 0 -1 0|https://www.erlang.org|軽量プロセスと監視ツリーで、止まらないシステムを作る。|構文が独特で、文字列処理は得意ではない。|loop(N) ->
   receive
     inc -> loop(N + 1);
     {get, P} -> P ! N, loop(N)
@@ -288,7 +293,7 @@ rkt|Racket|-1 1 0 -2 -1 2 -1 -1 0 0 0 2 2 -1 0|https://racket-lang.org|言語を
 (define-syntax-rule (unless* c e)
   (if c (void) e))
 ~~
-cl|Common Lisp|-1 -1 1 0 -2 2 -1 0 -1 0 -2 2 2 -1 -1|https://lisp-lang.org|動いているプログラムを、動かしたまま育てる。|標準は大きく、古い名前も多い。|(defmacro while (test &body body)
+cl|Common Lisp|-1 -1 1 0 -2 2 -1 0 -1 0 -2 2 2 -1 -1|https://lisp-lang.org|動いているプログラムを、動かしたまま育てる。|標準仕様は大きく、古い名前も多い。|(defmacro while (test &body body)
   ${'`'}(loop (unless ,test (return))
          ,@body))
 ~~
@@ -383,7 +388,7 @@ I(1,'sy2','記号で済むなら、|記号がいい','全体が一目に収ま�
 I(1,'pf2','プログラムと証明は、|同じものだ','テストより、正しいことの証明がほしい。'),
 C(2,'ll1 ty1 ex2 mn-1',"fn longest<'a>(a: &'a str, b: &'a str)\n    -> &'a str {\n    if a.len() > b.len() { a } else { b }\n}",'参照がいつまで有効かを、|型に書く','rs'),
 C(2,'ob2 sy-1 ec1 ex1','public class Counter {\n  private int count = 0;\n\n  public void increment() {\n    this.count++;\n  }\n}','長くても、役割と公開範囲がはっきりしている','java'),
-C(2,'ex2 pu1 ty1 ec-1','fun ask-name() : console string\n  println("name?")\n  "koka"\n\nfun half(n : int) : exn int\n  if n.is-odd then throw("odd")\n  else n / 2','戻り値の隣に、起こりうる作用が並ぶ','koka'),
+C(2,'ex2 pu1 ty1 ec-1','fun ask-name() : console string\n  println("name?")\n  "koka"\n\nfun half(n : int) : exn int\n  if n.is-odd then throw("odd")\n  else n / 2','戻り値の隣に、起こりうる副作用が並ぶ','koka'),
 C(2,'mn2 un2 ll1','variable count\n: square  dup * ;\n: tick    1 count +! ;\n\n5 square .','単語をスタックの上でつなぐだけ','forth'),
 C(2,'ty2 mn-1 ec1','type Elem<T> =\n  T extends (infer U)[] ? U : never;\n\ntype N = Elem<number[]>;  // number','型の世界でも計算する','ts'),
 C(2,'ll2 ex2 mn1','const buf = try allocator.alloc(u8, 1024);\ndefer allocator.free(buf);','メモリを確保する道具まで、|引数で渡す','zig'),
@@ -541,7 +546,7 @@ function showResult(){
   const fresh1=justMet===b.id,left=S.ans.length<CARDS.length;
   const known=g=>S.reveal||!left||S.met.includes(g);
   const liked=S.ans.filter(([i,s])=>s>0&&CARDS[i].code).sort((x,y)=>y[1]-x[1]);
-  const tog=liked.some(([i])=>left&&!S.met.includes(CARDS[i].lang))?`<button class="tog" aria-pressed="${!!S.reveal}">${S.reveal?'言語名をまた隠す':'コードの言語名をすべて明かす'}</button>`:'';
+  const tog=liked.some(([i])=>left&&!S.met.includes(CARDS[i].lang))?`<button class="tog" aria-pressed="${!!S.reveal}">${S.reveal?'言語名を隠す':'コードの言語名をすべて明かす'}</button>`:'';
   const text=`PLマッチングで${b.name}とマッチしました（相性${pc(top.f)}%）\n${met.length>1?'ほかのマッチ: '+met.filter(r=>r!==top).slice(0,3).map(r=>r.l.name).join('、')+'\n':''}#PLマッチング`;
   R.innerHTML=`
 <section class="band"><div class="flow${fresh1?' new':''}">${tog?`<div class="in up">${tog}</div>`:''}<div class="in list"><h2>マッチした言語</h2><div class="met">${met.map(r=>`<button data-id="${r.l.id}" aria-pressed="${r===top}">${r.l.name}<small>${pc(r.f)}%</small></button>`).join('')}</div></div><div class="in hero"><div>
