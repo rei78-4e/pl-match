@@ -98,16 +98,16 @@ button{-webkit-tap-highlight-color:transparent}
 .idea p{font-size:16px;line-height:1.7}
 .stamp{position:absolute;top:26px;padding:6px 16px;border-radius:12px;font-size:24px;font-weight:800;opacity:0;pointer-events:none;background:#fff;color:#2b0719}
 .stamp.l{right:20px;transform:rotate(9deg)}.stamp.r{left:20px;transform:rotate(-9deg);background:#c4004f;color:#fff}.stamp.u{left:50%;top:44%;transform:translateX(-50%);background:var(--sun);white-space:nowrap}
-#acts{display:flex;justify-content:center;align-items:center;gap:12px}
-#acts button{width:50px;height:50px;padding:0;border-radius:50%;display:grid;place-items:center;transition:transform .12s}
+#acts{display:flex;justify-content:center;align-items:center;gap:10px}
+#acts button{width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;transition:transform .12s}
 #acts button:active{transform:scale(.88)}
-#acts .big{width:68px;height:68px}
+#acts .big{width:64px;height:64px}
 #acts button{position:relative}
 #acts button::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 10px);left:50%;translate:-50% 4px;padding:5px 12px;border-radius:99px;background:var(--ink);color:var(--card);font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s,translate .12s;z-index:10}
 @media(hover:hover){#acts button:hover::after{opacity:1;translate:-50% 0}}
 #acts button:focus-visible::after{opacity:1;translate:-50% 0}
 #acts svg,#nav svg{width:52%;fill:none;stroke:currentColor;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
-#love{background:var(--sun)!important;color:#2b0719!important}#yes{color:var(--hot)!important}
+#love{background:var(--sun)!important;color:#c4004f!important}#love svg{width:60%}#yes{color:var(--hot)!important}
 #nav{position:fixed;inset:auto 0 0;height:62px;background:var(--card);display:flex;justify-content:center;z-index:2}
 #nav button{flex:0 1 200px;border-radius:0;font-size:14px;padding:4px;opacity:.6;position:relative}
 #nav button[aria-current=page]{opacity:1;color:var(--hot);box-shadow:inset 0 3px var(--hot)}
@@ -124,9 +124,9 @@ button{-webkit-tap-highlight-color:transparent}
   <div id="acts">
     <button id="undo" aria-label="ひとつ戻す" data-tip="ひとつ戻す（Z）"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
     <button id="no" class="big" aria-label="合わない" data-tip="合わない（←）"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
-    <button id="love" aria-label="大好き" data-tip="大好き（↑）"><svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 3 2.7 5.8 6.3.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/></svg></button>
-    <button id="yes" class="big" aria-label="好き" data-tip="好き（→）"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 20z"/></svg></button>
     <button id="skip" aria-label="わからない" data-tip="わからない（↓）"><svg viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></button>
+    <button id="yes" class="big" aria-label="好き" data-tip="好き（→）"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 20z"/></svg></button>
+    <button id="love" class="big" aria-label="大好き" data-tip="大好き（↑）"><svg viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M8.5 21.5C4 18.2 2 15.8 2 13a3.5 3.5 0 0 1 6.5-1.8A3.5 3.5 0 0 1 15 13c0 2.8-2 5.2-6.5 8.5zM18.25 10.5C15.4 8.4 14 6.9 14 5.1a2.3 2.3 0 0 1 4.25-1.2A2.3 2.3 0 0 1 22.5 5.1c0 1.8-1.4 3.3-4.25 5.4z"/></svg></button>
   </div>
 </main>
 
@@ -359,29 +359,29 @@ st|Smalltalk|-2 -1 2 -2 2 0 -2 -2 -1 -1 -2 2 2 -1 -2|https://pharo.org|オブジ
 `.trim().split('\n~~\n').map(s=>{const p=s.split('|'),[id,name,v,url,good,bad]=p;return{id,name,v:v.split(' ').map(n=>n/2),url,good,bad,code:p.slice(6).join('|').replaceAll("${'`'}",'`')}});
 const L=Object.fromEntries(LANGS.map(l=>[l.id,l]));
 
-// カード: [周, 種類, 重み, 本文, 補足, 言語id]。1周目で全軸に触れる
+// カード: [周, 種類, 重み, 本文, 補足, 言語id]。0は序盤の馴染みやすい枠、0+1で全軸に触れる
 const C=(r,w,code,q,lang)=>({r,w,code,q,lang}),I=(r,w,t,n)=>({r,w,t,n});
 const CARDS=[
 C(1,'pu2 ty1 sy1','qsort []     = []\nqsort (p:xs) =\n  qsort [x | x <- xs, x < p]\n  ++ [p] ++\n  qsort [x | x <- xs, x >= p]','定義をそのまま書いたら、並べ替えになる','hs'),
-C(1,'ll2 pu-1 mn1','void copy(char *d, const char *s) {\n  while ((*d++ = *s++))\n    ;\n}','番地を直接歩いて、1バイトずつ写す','c'),
+C(0,'ll2 pu-1 mn1','void copy(char *d, const char *s) {\n  while ((*d++ = *s++))\n    ;\n}','番地を直接歩いて、1バイトずつ写す','c'),
 C(1,'un2 mn1 pu1','(define (fold f z xs)\n  (if (null? xs)\n      z\n      (f (car xs)\n         (fold f z (cdr xs)))))','括弧と式だけ。文法はこれで全部','scm'),
-C(1,'ob2 sc1 ex-1 ty-1','class Integer\n  def minutes = self * 60\nend\n\n5.minutes  # => 300','組み込みの整数にも、後からメソッドを足す','rb'),
-C(1,'ex2 mn1 sy-1','f, err := os.Open(name)\nif err != nil {\n    return err\n}\ndefer f.Close()','エラーは値。|毎回その場で処理する','go'),
+C(0,'ob2 sc1 ex-1 ty-1','class Integer\n  def minutes = self * 60\nend\n\n5.minutes  # => 300','組み込みの整数にも、後からメソッドを足す','rb'),
+C(0,'ex2 mn1 sy-1','f, err := os.Open(name)\nif err != nil {\n    return err\n}\ndefer f.Close()','エラーは値。|毎回その場で処理する','go'),
 C(1,'ar2 sy2','avg ← +⌿ ÷ ≢\n\navg 3 1 4 1 5','「合計 割る 個数」を|記号だけで書く','apl'),
 C(1,'dc2 un1','ancestor(X, Y) :- parent(X, Y).\nancestor(X, Y) :-\n  parent(X, Z),\n  ancestor(Z, Y).\n\n?- ancestor(Who, joe).','関係だけ書いて、答えは探してもらう','pro'),
 C(1,'cc2 pu1','loop(N) ->\n  receive\n    inc      -> loop(N + 1);\n    {get, P} -> P ! N, loop(N)\n  end.','状態を持つのは変数ではなく、小さなプロセス','erl'),
 C(1,'pf2 ty1','theorem swap (h : p ∧ q) : q ∧ p :=\n  ⟨h.2, h.1⟩','型が命題、プログラムが証明','lean'),
 C(1,'ty2 pu1 ob-1','type expr =\n  | Num of int\n  | Add of expr * expr\n\nlet rec eval = function\n  | Num n -> n\n  | Add (a, b) -> eval a + eval b','形を型で決めて、場合分けで処理する','ml'),
 C(1,'mt2 un1','(defmacro while (test &body body)\n  `(loop\n     (unless ,test (return))\n     ,@body))','ほしい制御構文は、自分で作る','cl'),
-C(1,'sc1 ec1 ty-1 sy-1','import json\n\nfor user in json.load(open("u.json")):\n    if user["age"] >= 20:\n        print(user["name"])','数行で用事を片付ける','py'),
-I(1,'ty2 ex1','コンパイラに|怒られるのは、|優しさだ','実行する前に間違いを知りたい。'),
-I(1,'sc2 ty-1','型を考える前に、|まず動かしたい','試して、見て、直す。その速さが大事。'),
+C(0,'sc1 ec1 ty-1 sy-1','import json\n\nfor user in json.load(open("u.json")):\n    if user["age"] >= 20:\n        print(user["name"])','数行で用事を片付ける','py'),
+I(0,'ty2 ex1','コンパイラに|怒られるのは、|優しさだ','実行する前に間違いを知りたい。'),
+I(0,'sc2 ty-1','型を考える前に、|まず動かしたい','試して、見て、直す。その速さが大事。'),
 I(1,'pu2','一度決めた値は、|変わらないでほしい','更新したければ新しい値を作ればいい。'),
 I(1,'mn2','言語仕様は、|一日で読み切れる|量がいい','機能を足すより、規則を減らす。'),
 I(1,'ll2','メモリの置き場所は、|自分で決めたい','いつ確保し、いつ解放するかまで把握する。'),
 I(1,'mt2','言語に不満なら、|言語のほうを|変える','問題に合わせた構文を作って書く。'),
-I(1,'ec2','ライブラリと|求人の多さは、|正義だ','困ったとき、検索すれば答えがある。'),
-I(1,'ob2','データと振る舞いは、|ひとまとめがいい','オブジェクトに頼めば、自分で処理してくれる。'),
+I(0,'ec2','ライブラリと|求人の多さは、|正義だ','困ったとき、検索すれば答えがある。'),
+I(0,'ob2','データと振る舞いは、|ひとまとめがいい','オブジェクトに頼めば、自分で処理してくれる。'),
 I(1,'ex2 ty1 pu1','副作用は、|型に書いてあって|ほしい','読むだけで、何が起こりうるか分かる。'),
 I(1,'cc2','落ちるのは前提。|すぐ立ち直ればいい','小さく分けて、壊れた部分だけ再起動する。'),
 I(1,'sy2','記号で済むなら、|記号がいい','全体が一目に収まるほうが理解しやすい。'),
@@ -473,9 +473,9 @@ function picture(l,pct,hits=[]){
 }
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const mix=r=>{const p=k=>shuffle(CARDS.filter(c=>c.r===r&&!!c.code===k).map(c=>c.i)),a=p(true),b=p(false),o=[];while(a.length||b.length){if(a.length)o.push(a.pop());if(b.length)o.push(b.pop())}return o};
-const fresh=()=>({order:[...mix(1),...mix(2)],ans:[],met:[],seen:0,view:'top'});
+const fresh=()=>({order:[...mix(0),...mix(1),...mix(2)],ans:[],met:[],seen:0,view:'top'});
 let S=fresh();
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.order.length===CARDS.length&&o.order.every(i=>CARDS[i])&&Array.isArray(o.ans)&&Array.isArray(o.met)&&o.met.every(i=>L[i]))S=o}catch{}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.ans)&&o.ans.length&&o.order.length===CARDS.length&&o.order.every(i=>CARDS[i])&&Array.isArray(o.met)&&o.met.every(i=>L[i]))S=o}catch{}
 if(!S.ans.length)S.view='top';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const HUES=['#ffe04d','#8fe3ff','#ffb27a','#d9c2ff','#fff'];
