@@ -65,6 +65,14 @@ button{-webkit-tap-highlight-color:transparent}
 .poles div{font-size:15px;display:grid;grid-template-columns:1fr 24px 1fr;gap:8px;align-items:center;padding:10px 0;border-bottom:2px solid var(--soft);font-weight:700}
 .poles div::before{content:"";order:1;height:4px;border-radius:4px;background:var(--hot)}.poles span+span{order:2;text-align:right}
 .ft{padding:20px 16px 28px;text-align:center;font-size:13px;opacity:.75}
+.ft .ver{background:none;padding:2px 6px;min-height:0;font:inherit;opacity:1;border-radius:6px}
+#dbgBtn{position:fixed;right:14px;bottom:14px;z-index:20;font-size:13px;padding:6px 14px;min-height:36px;background:var(--ink);color:var(--card);box-shadow:0 2px 10px #0004}
+#dbgDlg{max-width:min(760px,94vw);width:100%;max-height:86vh;border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:18px;box-shadow:0 8px 30px #0005}
+#dbgDlg::backdrop{background:#0007}
+#dbgDlg .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#dbgDlg .bar .btns{display:flex;gap:8px}
+#dbgDlg .bar button{min-height:36px;padding:4px 14px;font-size:13px;background:var(--soft)}
+#dbgOut{background:var(--code);color:#ffe3ed;border-radius:12px;padding:14px;font:12px/1.55 var(--mono);max-height:68vh;overflow:auto;white-space:pre}
 </style>
 <main id="top" hidden>
 <section class="band first"><div class="in lead">
@@ -75,12 +83,12 @@ button{-webkit-tap-highlight-color:transparent}
 <section class="band white"><div class="in how"><div>
   <h2>直感で振り分ける</h2>
   <p>カードには、短いコードか、言語設計の考え方がひとつ。言語名は伏せてあるので、知名度に引っぱられません。</p>
-  <p>続けていると、相性のいい言語とマッチします。最初は18枚目。全48枚で4言語に出会えます。</p>
+  <p>続けていると、相性のいい言語とマッチします。最初は18枚目。全52枚で4言語に出会えます。</p>
 </div><div class="dir"><span>大好き</span><span>合わない</span><i aria-hidden="true">λ</i><span>好き</span><span>わからない</span></div></div></section>
 <section class="band dark"><div class="in"><h2>待っている45言語</h2><p>定番から、研究用の言語、記号だけで書く言語まで。</p><div class="names" id="names"></div></div></section>
-<section class="band"><div class="in"><h2>相性を決める15の好み</h2><p>選んだカードから好みを読み取り、各言語の特徴と照らし合わせます。言語側の点数は制作時に付けた目安です。</p><div class="poles" id="poles"></div>
+<section class="band"><div class="in"><h2>相性を決める17の好み</h2><p>選んだカードから好みを読み取り、各言語の特徴と照らし合わせます。言語側の点数は制作時に付けた目安です。</p><div class="poles" id="poles"></div>
   <div class="go" style="margin-top:32px"><button class="main" data-go="play">はじめる</button></div><p style="margin-top:16px;font-size:14px;text-align:center">登録も通信も不要。回答はこのブラウザの中にだけ残ります。</p></div></section>
-<footer class="ft">@reiharu(rei78_4e) · v1.1.0</footer>
+<footer class="ft">@reiharu(rei78_4e) · <button class="ver" type="button" title="Debugモード切替">v1.2.0</button></footer>
 </main>
 <style>
 #play{height:100%;min-height:540px;max-width:560px;margin:auto;padding:72px 16px 20px;display:flex;flex-direction:column;gap:12px;justify-content:center}
@@ -174,248 +182,258 @@ a{color:inherit}
 </style>
 <main id="result" hidden></main>
 <nav id="nav"><button id="home" class="back" aria-label="トップへ戻る">← トップへ</button><div class="tabs"><button id="tabP">さがす</button><button id="tabR">マッチ<i id="cnt" hidden></i></button></div></nav>
+<button id="dbgBtn" hidden>Debug Log</button>
+<dialog id="dbgDlg"><div class="bar"><strong>Debug Log</strong><div class="btns"><button id="dbgCopy">コピー</button><button id="dbgClose">閉じる</button></div></div><pre id="dbgOut"></pre></dialog>
 
 <script>
 {
 // 軸: [キー, −側, ＋側]。各言語・各カードはこの順の値(言語は −2〜2)を持つ
-const AX=[['ty','動的に書く','静的型で守る'],['pu','状態を書き換える','不変・関数型'],['ob','オブジェクトなし','オブジェクト指向'],['ll','メモリは任せる','メモリを操る'],['mn','機能が豊富','最小限の仕様'],['mt','マクロ不要','言語を拡張する'],['ec','無名でも平気','エコシステム重視'],['sy','言葉で読ませる','記号で圧縮'],['ex','察してくれる','すべて明示'],['cc','並行性は不問','並行処理が得意'],['pf','証明までは不要','型で証明する'],['sc','ビルドして固める','対話的に試す'],['un','文法は多彩','構文が均一'],['ar','要素ごとに処理','配列ごと演算'],['dc','手順を書く','関係を宣言する']];
+const AX=[['ty','動的に書く','静的型で守る'],['pu','状態を書き換える','不変・関数型'],['ob','オブジェクトなし','オブジェクト指向'],['ll','メモリは任せる','メモリを操る'],['mn','機能が豊富','最小限の仕様'],['mt','マクロ不要','言語を拡張する'],['ec','無名でも平気','エコシステム重視'],['sy','言葉で読ませる','記号で圧縮'],['ex','察してくれる','すべて明示'],['cc','並行性は不問','並行処理が得意'],['pf','証明までは不要','型で証明する'],['sc','ビルドして固める','対話的に試す'],['un','文法は多彩','構文が均一'],['ar','要素ごとに処理','配列ごと演算'],['dc','手順を書く','関係を宣言する'],['er','例外で処理する','エラーは値で返す'],['ev','普通のファイルで書く','専用環境の中で育てる']];
 const K=AX.map(a=>a[0]);
 
 // id | 名前 | ベクトル | URL | ひとこと | 注意点 | コード
 const LANGS=String.raw`
-py|Python|-1 -1 1 -2 -1 -1 2 -2 -1 -1 -2 2 -1 1 -1|https://www.python.org|読みやすさと圧倒的なライブラリ。思いついたらすぐ動く。|型は後付けで、実行速度は遅い。|squares = [n * n for n in range(10)
+py|Python|-1 -1 1 -2 -1 -1 2 -2 -1 -1 -2 2 -1 1 -1 -2 -2|https://www.python.org|読みやすさと圧倒的なライブラリ。思いついたらすぐ動く。|型は後付けで、実行速度は遅い。|squares = [n * n for n in range(10)
            if n % 2 == 0]
 ~~
-js|JavaScript|-2 0 1 -2 -1 -1 2 0 -2 1 -2 2 -1 -1 -1|https://developer.mozilla.org/docs/Web/JavaScript|ブラウザがあればどこでも動く。関数も気軽に渡せる。|暗黙の型変換など、歴史的な癖が多い。|const add = a => b => a + b;
+js|JavaScript|-2 0 1 -2 -1 -1 2 0 -2 1 -2 2 -1 -1 -1 -2 -2|https://developer.mozilla.org/docs/Web/JavaScript|ブラウザがあればどこでも動く。関数も気軽に渡せる。|暗黙の型変換など、歴史的な癖が多い。|const add = a => b => a + b;
 [1, 2, 3].map(add(10));
 ~~
-ts|TypeScript|2 0 1 -2 -2 1 2 0 0 1 -1 0 -1 -1 -1|https://www.typescriptlang.org|JavaScriptの資産に、表現力の高い型を重ねられる。|型は実行時に消え、健全性も完全ではない。|type Shape =
+ts|TypeScript|2 0 1 -2 -2 1 2 0 0 1 -1 0 -1 -1 -1 -1 -2|https://www.typescriptlang.org|JavaScriptの資産に、表現力の高い型を重ねられる。|型は実行時に消え、健全性も完全ではない。|type Shape =
   | { kind: "circle"; r: number }
   | { kind: "rect"; w: number; h: number };
 ~~
-rb|Ruby|-2 0 2 -2 -2 1 1 -1 -2 -1 -2 2 -1 -1 -1|https://www.ruby-lang.org|書く人の楽しさを優先した、すべてがオブジェクトの言語。|何でも変えられるぶん、大規模では追いにくい。|%w[lisp ml smalltalk]
+rb|Ruby|-2 0 2 -2 -2 1 1 -1 -2 -1 -2 2 -1 -1 -1 -2 -2|https://www.ruby-lang.org|書く人の楽しさを優先した、すべてがオブジェクトの言語。|何でも変えられるぶん、大規模では追いにくい。|%w[lisp ml smalltalk]
   .map(&:upcase)
   .each { |s| puts s }
 ~~
-go|Go|1 -2 0 0 2 -2 2 -1 2 2 -2 -1 -1 -1 -2|https://go.dev|覚えることが少なく、誰が書いても似たコードになる。|表現力は意図的に抑えられている。|ch := make(chan int)
+go|Go|1 -2 0 0 2 -2 2 -1 2 2 -2 -1 -1 -1 -2 2 -2|https://go.dev|覚えることが少なく、誰が書いても似たコードになる。|表現力は意図的に抑えられている。|ch := make(chan int)
 go func() { ch <- 42 }()
 fmt.Println(<-ch)
 ~~
-rs|Rust|2 1 0 2 -2 1 2 1 2 1 0 -2 -1 -1 -1|https://www.rust-lang.org|GCなしのメモリ安全。代数的データ型とパターンマッチも揃う。|所有権に慣れるまで時間がかかる。|let total: u32 = xs.iter()
+rs|Rust|2 1 0 2 -2 1 2 1 2 1 0 -2 -1 -1 -1 2 -2|https://www.rust-lang.org|GCなしのメモリ安全。代数的データ型とパターンマッチも揃う。|所有権に慣れるまで時間がかかる。|let total: u32 = xs.iter()
     .filter(|x| **x > 0)
     .sum();
 ~~
-c|C|0 -2 -2 2 1 0 2 1 0 -1 -2 -2 -1 -1 -2|https://www.c-language.org|機械にいちばん近い共通語。言語そのものは小さい。|未定義動作とメモリ破壊は自分の責任。|size_t len(const char *s) {
+c|C|0 -2 -2 2 1 0 2 1 0 -1 -2 -2 -1 -1 -2 1 -2|https://www.c-language.org|機械にいちばん近い共通語。言語そのものは小さい。|未定義動作とメモリ破壊は自分の責任。|size_t len(const char *s) {
   const char *p = s;
   while (*p) p++;
   return p - s;
 }
 ~~
-cpp|C++|1 -1 1 2 -2 2 2 1 -1 0 -1 -2 -2 0 -2|https://isocpp.org|抽象化しても速い。使える道具は何でも入っている。|仕様が巨大で、流派も分かれる。|template <class T>
+cpp|C++|1 -1 1 2 -2 2 2 1 -1 0 -1 -2 -2 0 -2 -1 -2|https://isocpp.org|抽象化しても速い。使える道具は何でも入っている。|仕様が巨大で、流派も分かれる。|template <class T>
 T sum(const std::vector<T>& v) {
   return std::accumulate(
     v.begin(), v.end(), T{});
 }
 ~~
-zig|Zig|1 -2 -1 2 2 1 -1 0 2 0 -2 -2 -1 -1 -2|https://ziglang.org|隠れた制御フローもメモリ確保もない、現代のC。|仕様がまだ変わりやすい。|fn max(comptime T: type, a: T, b: T) T {
+zig|Zig|1 -2 -1 2 2 1 -1 0 2 0 -2 -2 -1 -1 -2 2 -2|https://ziglang.org|隠れた制御フローもメモリ確保もない、現代のC。|仕様がまだ変わりやすい。|fn max(comptime T: type, a: T, b: T) T {
     return if (a > b) a else b;
 }
 ~~
-odin|Odin|1 -2 -2 2 1 -1 -1 0 2 -1 -2 -2 -1 1 -2|https://odin-lang.org|データ指向の素直な低レベル言語。ゲーム制作に向く。|利用者も情報もまだ少ない。|sum := 0
+odin|Odin|1 -2 -2 2 1 -1 -1 0 2 -1 -2 -2 -1 1 -2 2 -2|https://odin-lang.org|データ指向の素直な低レベル言語。ゲーム制作に向く。|利用者も情報もまだ少ない。|sum := 0
 for x in ([]int{1, 2, 3}) {
     sum += x
 }
 ~~
-nim|Nim|1 -1 0 1 -1 2 -1 -1 0 0 -1 0 -1 -1 -1|https://nim-lang.org|Python風の見た目でCへコンパイル。マクロも強い。|コミュニティが小さい。|import std/sequtils
+nim|Nim|1 -1 0 1 -1 2 -1 -1 0 0 -1 0 -1 -1 -1 -1 -2|https://nim-lang.org|Python風の見た目でCへコンパイル。マクロも強い。|コミュニティが小さい。|import std/sequtils
 echo @[1, 2, 3].mapIt(it * it)
 ~~
-java|Java|1 -1 2 -1 -1 -1 2 -2 1 1 -1 -2 -1 -1 -2|https://dev.java|長く使われる大規模システムの定番。互換性が堅い。|定型的な記述が多い。|record Point(int x, int y) {
+java|Java|1 -1 2 -1 -1 -1 2 -2 1 1 -1 -2 -1 -1 -2 -2 -1|https://dev.java|長く使われる大規模システムの定番。互換性が堅い。|定型的な記述が多い。|record Point(int x, int y) {
   Point move(int d) {
     return new Point(x + d, y);
   }
 }
 ~~
-kt|Kotlin|2 0 2 -1 -2 0 2 -1 -1 1 -1 -1 -1 -1 -1|https://kotlinlang.org|Javaの資産を使いながら、短く安全に書ける。|機能が多く、JVMが中心。|val names = users
+kt|Kotlin|2 0 2 -1 -2 0 2 -1 -1 1 -1 -1 -1 -1 -1 -1 -1|https://kotlinlang.org|Javaの資産を使いながら、短く安全に書ける。|機能が多く、JVMが中心。|val names = users
     .filter { it.age >= 20 }
     .map { it.name }
 ~~
-cs|C#|2 0 2 0 -2 0 2 -1 0 1 -1 -1 -1 -1 0|https://dotnet.microsoft.com/languages/csharp|LINQやasyncなど、実用機能を積極的に取り込む。|機能の蓄積で言語が大きい。|var q = from n in nums
+cs|C#|2 0 2 0 -2 0 2 -1 0 1 -1 -1 -1 -1 0 -2 -1|https://dotnet.microsoft.com/languages/csharp|LINQやasyncなど、実用機能を積極的に取り込む。|機能の蓄積で言語が大きい。|var q = from n in nums
         where n > 3
         select n * n;
 ~~
-swift|Swift|2 0 1 0 -2 0 1 -1 1 1 -1 -1 -1 -1 -1|https://www.swift.org|値型とOptionalを軸にした、Apple環境の標準。|Apple以外での利用はまだ限られる。|if let user = find(id) {
+swift|Swift|2 0 1 0 -2 0 1 -1 1 1 -1 -1 -1 -1 -1 1 -1|https://www.swift.org|値型とOptionalを軸にした、Apple環境の標準。|Apple以外での利用はまだ限られる。|if let user = find(id) {
     print("Hello, \(user.name)")
 }
 ~~
-scala|Scala|2 1 2 -1 -2 2 1 1 -1 1 0 0 -1 -1 0|https://www.scala-lang.org|オブジェクト指向と関数型を本気で統合した言語。|書き方の幅が広く、学ぶ量も多い。|enum Expr:
+scala|Scala|2 1 2 -1 -2 2 1 1 -1 1 0 0 -1 -1 0 0 -1|https://www.scala-lang.org|オブジェクト指向と関数型を本気で統合した言語。|書き方の幅が広く、学ぶ量も多い。|enum Expr:
   case Num(n: Int)
   case Add(a: Expr, b: Expr)
 ~~
-hs|Haskell|2 2 -2 -2 -1 0 0 2 2 0 1 0 -1 -1 1|https://www.haskell.org|純粋・遅延評価。無限リストも型クラスも自然に扱える。|遅延評価では、メモリの使われ方が読みにくい。|primes = sieve [2..]
+hs|Haskell|2 2 -2 -2 -1 0 0 2 2 0 1 0 -1 -1 1 2 -2|https://www.haskell.org|純粋・遅延評価。無限リストも型クラスも自然に扱える。|遅延評価では、メモリの使われ方が読みにくい。|primes = sieve [2..]
   where sieve (p:xs) =
           p : sieve [x | x <- xs, x ${'`'}mod${'`'} p /= 0]
 ~~
-ml|OCaml|2 1 0 -1 0 -1 0 1 0 0 0 0 -1 -1 -1|https://ocaml.org|推論が効く静的型と実用性の均衡。コンパイルも速い。|再帰にはrecが必要で、標準ライブラリは控えめ。|let rec sum = function
+ml|OCaml|2 1 0 -1 0 -1 0 1 0 0 0 0 -1 -1 -1 1 -2|https://ocaml.org|推論が効く静的型と実用性の均衡。コンパイルも速い。|再帰にはrecが必要で、標準ライブラリは控えめ。|let rec sum = function
   | [] -> 0
   | x :: xs -> x + sum xs
 ~~
-sml|Standard ML|2 1 -2 -1 2 -2 -2 0 1 -1 1 0 0 -1 -1|https://smlfamily.github.io|形式的に定義された小さなML。意味論の学習に向く。|実用ライブラリは少なく、更新もゆるやか。|fun map f [] = []
+sml|Standard ML|2 1 -2 -1 2 -2 -2 0 1 -1 1 0 0 -1 -1 0 -2|https://smlfamily.github.io|形式的に定義された小さなML。意味論の学習に向く。|実用ライブラリは少なく、更新もゆるやか。|fun map f [] = []
   | map f (x::xs) = f x :: map f xs
 ~~
-fs|F#|2 1 1 -1 -1 0 1 0 0 1 -1 1 -1 0 0|https://fsharp.org|.NETの資産が使えるML系。パイプで流れるように書ける。|.NET側のAPIはC#前提のものが多い。|[1 .. 10]
+fs|F#|2 1 1 -1 -1 0 1 0 0 1 -1 1 -1 0 0 1 -1|https://fsharp.org|.NETの資産が使えるML系。パイプで流れるように書ける。|.NET側のAPIはC#前提のものが多い。|[1 .. 10]
 |> List.filter (fun x -> x % 2 = 0)
 |> List.sum
 ~~
-elm|Elm|2 2 -2 -2 2 -2 -1 0 2 -1 0 0 0 -1 0|https://elm-lang.org|実行時例外を出しにくい、親切なWeb画面向け言語。|用途はブラウザに限られ、更新はゆっくり。|update msg n =
+elm|Elm|2 2 -2 -2 2 -2 -1 0 2 -1 0 0 0 -1 0 2 -2|https://elm-lang.org|実行時例外を出しにくい、親切なWeb画面向け言語。|用途はブラウザに限られ、更新はゆっくり。|update msg n =
     case msg of
         Inc -> n + 1
         Dec -> n - 1
 ~~
-gleam|Gleam|2 2 -2 -2 2 -2 -1 0 2 2 -1 0 0 -1 -1|https://gleam.run|小さく親切な静的型の関数型言語。BEAMとJSで動く。|型クラスもマクロもないぶん、記述が冗長になりやすい。|[1, 2, 3]
+gleam|Gleam|2 2 -2 -2 2 -2 -1 0 2 2 -1 0 0 -1 -1 2 -2|https://gleam.run|小さく親切な静的型の関数型言語。BEAMとJSで動く。|型クラスもマクロもないぶん、記述が冗長になりやすい。|[1, 2, 3]
 |> list.map(fn(x) { x * 2 })
 |> int.sum
 ~~
-ex|Elixir|-1 2 -1 -2 -1 2 1 -1 -1 2 -2 2 -1 -1 -1|https://elixir-lang.org|落ちても立て直すErlangの強さを、快適な構文で。|型検査は段階的で、静的型言語ほど強くない。|"a b c"
+ex|Elixir|-1 2 -1 -2 -1 2 1 -1 -1 2 -2 2 -1 -1 -1 1 -2|https://elixir-lang.org|落ちても立て直すErlangの強さを、快適な構文で。|型検査は段階的で、静的型言語ほど強くない。|"a b c"
 |> String.split()
 |> Enum.map(&String.upcase/1)
 ~~
-erl|Erlang|-2 2 -2 -2 1 -1 0 0 1 2 -2 1 0 -1 0|https://www.erlang.org|軽量プロセスと監視ツリーで、止まらないシステムを作る。|構文が独特で、文字列処理は得意ではない。|loop(N) ->
+erl|Erlang|-2 2 -2 -2 1 -1 0 0 1 2 -2 1 0 -1 0 1 -2|https://www.erlang.org|軽量プロセスと監視ツリーで、止まらないシステムを作る。|構文が独特で、文字列処理は得意ではない。|loop(N) ->
   receive
     inc -> loop(N + 1);
     {get, P} -> P ! N, loop(N)
   end.
 ~~
-clj|Clojure|-2 2 -2 -2 1 2 1 0 -1 1 -2 2 2 -1 0|https://clojure.org|不変データとREPLを中心に据えた、実用的なLisp。|JVMの起動時間とエラーメッセージに癖がある。|(->> (range 10)
+clj|Clojure|-2 2 -2 -2 1 2 1 0 -1 1 -2 2 2 -1 0 -1 -1|https://clojure.org|不変データとREPLを中心に据えた、実用的なLisp。|JVMの起動時間とエラーメッセージに癖がある。|(->> (range 10)
      (filter even?)
      (map #(* % %))
      (reduce +))
 ~~
-scm|Scheme|-2 1 -2 -2 2 1 -2 0 0 -1 -1 2 2 -1 -1|https://www.scheme.org|数個の規則から全部を組み立てる、極小のLisp。|処理系ごとにライブラリや方言が分かれる。|(define (compose f g)
+scm|Scheme|-2 1 -2 -2 2 1 -2 0 0 -1 -1 2 2 -1 -1 -1 -2|https://www.scheme.org|数個の規則から全部を組み立てる、極小のLisp。|処理系ごとにライブラリや方言が分かれる。|(define (compose f g)
   (lambda (x) (f (g x))))
 ~~
-rkt|Racket|-1 1 0 -2 -1 2 -1 -1 0 0 0 2 2 -1 0|https://racket-lang.org|言語を作るための言語。新しい構文を気軽に実験できる。|業務での採用例は少ない。|#lang racket
+rkt|Racket|-1 1 0 -2 -1 2 -1 -1 0 0 0 2 2 -1 0 -1 1|https://racket-lang.org|言語を作るための言語。新しい構文を気軽に実験できる。|業務での採用例は少ない。|#lang racket
 (define-syntax-rule (unless* c e)
   (if c (void) e))
 ~~
-cl|Common Lisp|-1 -1 1 0 -2 2 -1 0 -1 0 -2 2 2 -1 -1|https://lisp-lang.org|動いているプログラムを、動かしたまま育てる。|標準仕様は大きく、古い名前も多い。|(defmacro while (test &body body)
+cl|Common Lisp|-1 -1 1 0 -2 2 -1 0 -1 0 -2 2 2 -1 -1 -1 1|https://lisp-lang.org|動いているプログラムを、動かしたまま育てる。|標準仕様は大きく、古い名前も多い。|(defmacro while (test &body body)
   ${'`'}(loop (unless ,test (return))
          ,@body))
 ~~
-coal|Coalton|2 2 -2 0 0 2 -2 0 1 -1 0 1 2 -1 -1|https://coalton-lang.github.io|Common Lispの中で動く、Haskell風の静的型付き関数型。|資料が少なく、Common Lispの知識も要る。|(coalton-toplevel
+coal|Coalton|2 2 -2 0 0 2 -2 0 1 -1 0 1 2 -1 -1 2 0|https://coalton-lang.github.io|Common Lispの中で動く、Haskell風の静的型付き関数型。|資料が少なく、Common Lispの知識も要る。|(coalton-toplevel
   (declare twice ((:a -> :a) -> :a -> :a))
   (define (twice f x) (f (f x))))
 ~~
-janet|Janet|-2 -1 -1 -1 2 2 -2 0 0 0 -2 2 2 -1 -1|https://janet-lang.org|単体で配れる小さなLisp。スクリプトや組み込みに向く。|利用者が少なく、ライブラリも限られる。|(def xs [1 2 3])
+janet|Janet|-2 -1 -1 -1 2 2 -2 0 0 0 -2 2 2 -1 -1 -1 -2|https://janet-lang.org|単体で配れる小さなLisp。スクリプトや組み込みに向く。|利用者が少なく、ライブラリも限られる。|(def xs [1 2 3])
 (print (sum (map |(* $ $) xs)))
 ~~
-lua|Lua|-2 -1 0 -1 2 0 0 -1 -1 0 -2 2 1 -1 -2|https://www.lua.org|データ構造はテーブルひとつ。組み込みの名手。|標準ライブラリは最小限で、添字は1から。|local t = { x = 1 }
+lua|Lua|-2 -1 0 -1 2 0 0 -1 -1 0 -2 2 1 -1 -2 0 -2|https://www.lua.org|データ構造はテーブルひとつ。組み込みの名手。|標準ライブラリは最小限で、添字は1から。|local t = { x = 1 }
 setmetatable(t, {
   __index = function(_, k) return k end
 })
 ~~
-pl|Perl|-2 -1 0 -2 -2 1 0 2 -2 -1 -2 2 -2 -1 -1|https://www.perl.org|文字列処理の切れ味と「やり方はいくつもある」精神。|後から読む側の負担が大きい。|while (<>) {
+pl|Perl|-2 -1 0 -2 -2 1 0 2 -2 -1 -2 2 -2 -1 -1 -1 -2|https://www.perl.org|文字列処理の切れ味と「やり方はいくつもある」精神。|後から読む側の負担が大きい。|while (<>) {
   print if /error/i;
 }
 ~~
-php|PHP|-1 -2 1 -2 -2 -2 2 -1 -2 -1 -2 1 -2 -1 -2|https://www.php.net|Webに置けば動く。実務の情報量が豊富。|標準関数の命名に一貫性がない。|<?php
+php|PHP|-1 -2 1 -2 -2 -2 2 -1 -2 -1 -2 1 -2 -1 -2 -2 -2|https://www.php.net|Webに置けば動く。実務の情報量が豊富。|標準関数の命名に一貫性がない。|<?php
 $n = array_map(fn($x) => $x * 2, [1, 2, 3]);
 echo implode(",", $n);
 ~~
-r|R|-2 0 0 -2 -1 1 1 0 -2 -2 -2 2 -1 2 0|https://www.r-project.org|統計と可視化が日常語になっている。|汎用のアプリ開発には向かない。|m <- tapply(iris$Sepal.Length,
+r|R|-2 0 0 -2 -1 1 1 0 -2 -2 -2 2 -1 2 0 -1 0|https://www.r-project.org|統計と可視化が日常語になっている。|汎用のアプリ開発には向かない。|m <- tapply(iris$Sepal.Length,
             iris$Species, mean)
 barplot(m)
 ~~
-jl|Julia|0 0 -1 0 -1 2 0 0 -1 1 -2 2 -1 2 -1|https://julialang.org|数式に近い書き味で、数値計算が速い。|初回の実行ではコンパイルを待つことがある。|f(x) = 2x^2 + 1
+jl|Julia|0 0 -1 0 -1 2 0 0 -1 1 -2 2 -1 2 -1 -1 -1|https://julialang.org|数式に近い書き味で、数値計算が速い。|初回の実行ではコンパイルを待つことがある。|f(x) = 2x^2 + 1
 f.([1, 2, 3])
 ~~
-apl|APL|-2 0 -2 -1 1 -2 -2 2 -2 -1 -1 2 1 2 0|https://aplwiki.com|思考を記号に圧縮する、配列言語の原点。|専用の記号と入力方法を覚える必要がある。|avg ← +⌿ ÷ ≢
+apl|APL|-2 0 -2 -1 1 -2 -2 2 -2 -1 -1 2 1 2 0 -1 1|https://aplwiki.com|思考を記号に圧縮する、配列言語の原点。|専用の記号と入力方法を覚える必要がある。|avg ← +⌿ ÷ ≢
 avg 3 1 4 1 5
 ~~
-uiua|Uiua|-2 1 -2 -1 1 0 -2 2 -1 -1 -1 2 2 2 -1|https://www.uiua.org|スタックと配列を記号でつなぐ。絵や音も出せる。|実験的で、仕様が変わりやすい。|÷⧻⟜/+ [3 1 4 1 5]
+uiua|Uiua|-2 1 -2 -1 1 0 -2 2 -1 -1 -1 2 2 2 -1 0 0|https://www.uiua.org|スタックと配列を記号でつなぐ。絵や音も出せる。|実験的で、仕様が変わりやすい。|÷⧻⟜/+ [3 1 4 1 5]
 ~~
-forth|Forth|-2 -2 -2 2 2 2 -2 1 0 -2 -2 2 2 -2 -2|https://forth-standard.org|単語を積み上げて、自分専用の言語を育てる。|スタックの状態は頭の中で追う。|: square  dup * ;
+forth|Forth|-2 -2 -2 2 2 2 -2 1 0 -2 -2 2 2 -2 -2 0 -1|https://forth-standard.org|単語を積み上げて、自分専用の言語を育てる。|スタックの状態は頭の中で追う。|: square  dup * ;
 : cube    dup square * ;
 3 cube .
 ~~
-pro|Prolog|-2 1 -2 -2 2 1 -2 0 -1 -1 0 2 1 -2 2|https://www.swi-prolog.org|関係を書くと、答えは処理系が探す。|探索の順番を理解しないと停止しないことがある。|parent(tom, ann).
+pro|Prolog|-2 1 -2 -2 2 1 -2 0 -1 -1 0 2 1 -2 2 0 -2|https://www.swi-prolog.org|関係を書くと、答えは処理系が探す。|探索の順番を理解しないと停止しないことがある。|parent(tom, ann).
 parent(ann, joe).
 grand(X, Z) :- parent(X, Y), parent(Y, Z).
 ~~
-idr|Idris|2 2 -2 -1 0 1 -2 1 2 -1 2 0 -1 -1 0|https://www.idris-lang.org|依存型を普通のプログラミングに持ち込む。|研究色が濃く、ライブラリは少ない。|append : Vect n a -> Vect m a
+idr|Idris|2 2 -2 -1 0 1 -2 1 2 -1 2 0 -1 -1 0 2 -2|https://www.idris-lang.org|依存型を普通のプログラミングに持ち込む。|研究色が濃く、ライブラリは少ない。|append : Vect n a -> Vect m a
       -> Vect (n + m) a
 ~~
-lean|Lean|2 2 -1 -1 -2 2 0 2 1 0 2 1 -1 -1 1|https://lean-lang.org|定理証明と実用プログラミングが同じ言語に同居する。|学ぶ概念が多く、証明には根気が要る。|theorem and_swap' (h : p ∧ q) : q ∧ p :=
+lean|Lean|2 2 -1 -1 -2 2 0 2 1 0 2 1 -1 -1 1 2 -1|https://lean-lang.org|定理証明と実用プログラミングが同じ言語に同居する。|学ぶ概念が多く、証明には根気が要る。|theorem and_swap' (h : p ∧ q) : q ∧ p :=
   ⟨h.2, h.1⟩
 ~~
-koka|Koka|2 2 -2 0 2 -1 -2 0 2 0 0 -1 0 -1 -1|https://koka-lang.github.io|副作用を型に書き、ハンドラで意味を与える。|研究用言語で、実用ライブラリは少ない。|fun safe-div(x : int, y : int) : exn int
+koka|Koka|2 2 -2 0 2 -1 -2 0 2 0 0 -1 0 -1 -1 0 -2|https://koka-lang.github.io|副作用を型に書き、ハンドラで意味を与える。|研究用言語で、実用ライブラリは少ない。|fun safe-div(x : int, y : int) : exn int
   if y == 0 then throw("zero")
   else x / y
 ~~
-roc|Roc|2 2 -2 0 1 -2 -2 -1 1 0 -1 0 -1 -1 -1|https://www.roc-lang.org|推論の効く純粋関数型を、速く親しみやすく。|開発途上で、変更が続いている。|double = |n| n * 2
+roc|Roc|2 2 -2 0 1 -2 -2 -1 1 0 -1 0 -1 -1 -1 2 -2|https://www.roc-lang.org|推論の効く純粋関数型を、速く親しみやすく。|開発途上で、変更が続いている。|double = |n| n * 2
 List.map([1, 2, 3], double)
 ~~
-uni|Unison|2 2 -2 -2 0 -2 -2 0 2 2 0 1 0 -1 0|https://www.unison-lang.org|コードを名前ではなく内容のハッシュで管理する。|専用のコード管理に合わせる必要がある。|factorial : Nat -> Nat
+uni|Unison|2 2 -2 -2 0 -2 -2 0 2 2 -1 1 -1 -1 0 1 2|https://www.unison-lang.org|コードを名前ではなく内容のハッシュで管理する。|専用のコード管理に合わせる必要がある。|factorial : Nat -> Nat
 factorial n = product (range 1 (n + 1))
 ~~
-st|Smalltalk|-2 -1 2 -2 2 0 -2 -2 -1 -1 -2 2 2 -1 -2|https://pharo.org|オブジェクトとメッセージだけで世界を作る。|専用環境の中で開発する文化。|(1 to: 10)
+st|Smalltalk|-2 -1 2 -2 2 0 -2 -2 -1 -1 -2 2 2 -1 -2 -2 2|https://pharo.org|オブジェクトとメッセージだけで世界を作る。|専用環境の中で開発する文化。|(1 to: 10)
   select: [:n | n even]
   thenCollect: [:n | n squared]
 `.trim().split('\n~~\n').map(s=>{const p=s.split('|'),[id,name,v,url,good,bad]=p;return{id,name,v:v.split(' ').map(n=>n/2),url,good,bad,code:p.slice(6).join('|').replaceAll("${'`'}",'`')}});
 const L=Object.fromEntries(LANGS.map(l=>[l.id,l]));
 
-// カード: [周, 種類, 重み, 本文, 補足, 言語id]。0は序盤の馴染みやすい枠、0+1で全軸に触れる
+// カード: 導入(1-8) → コア軸網羅(9-18) → パラダイム深掘り(19-34) → ディープ(35-52) の順に出題
 const C=(r,w,code,q,lang)=>({r,w,code,q,lang}),I=(r,w,t,n)=>({r,w,t,n});
 const CARDS=[
-C(1,'pu2 ty1 sy1','qsort []     = []\nqsort (p:xs) =\n  qsort [x | x <- xs, x < p]\n  ++ [p] ++\n  qsort [x | x <- xs, x >= p]','定義をそのまま書いたら、並べ替えになる','hs'),
-C(0,'ll2 pu-1 mn1','void copy(char *d, const char *s) {\n  while ((*d++ = *s++))\n    ;\n}','番地を直接歩いて、1バイトずつ写す','c'),
-C(1,'un2 mn1 pu1','(define (fold f z xs)\n  (if (null? xs)\n      z\n      (f (car xs)\n         (fold f z (cdr xs)))))','括弧と式だけ。文法はこれで全部','scm'),
-C(0,'ob2 sc1 ex-1 ty-1','class Integer\n  def minutes = self * 60\nend\n\n5.minutes  # => 300','組み込みの整数にも、後からメソッドを足す','rb'),
-C(0,'ex2 mn1 sy-1','f, err := os.Open(name)\nif err != nil {\n    return err\n}\ndefer f.Close()','エラーは値。|毎回その場で処理する','go'),
-C(1,'ar2 sy2','avg ← +⌿ ÷ ≢\n\navg 3 1 4 1 5','「合計 割る 個数」を|記号だけで書く','apl'),
-C(1,'dc2 un1','ancestor(X, Y) :- parent(X, Y).\nancestor(X, Y) :-\n  parent(X, Z),\n  ancestor(Z, Y).\n\n?- ancestor(Who, joe).','関係だけ書いて、答えは探してもらう','pro'),
-C(1,'cc2 pu1','loop(N) ->\n  receive\n    inc      -> loop(N + 1);\n    {get, P} -> P ! N, loop(N)\n  end.','状態を持つのは変数ではなく、小さなプロセス','erl'),
-C(1,'pf2 ty1','theorem swap (h : p ∧ q) : q ∧ p :=\n  ⟨h.2, h.1⟩','型が命題、プログラムが証明','lean'),
-C(1,'ty2 pu1 ob-1','type expr =\n  | Num of int\n  | Add of expr * expr\n\nlet rec eval = function\n  | Num n -> n\n  | Add (a, b) -> eval a + eval b','形を型で決めて、場合分けで処理する','ml'),
-C(1,'mt2 un1','(defmacro while (test &body body)\n  `(loop\n     (unless ,test (return))\n     ,@body))','ほしい制御構文は、自分で作る','cl'),
-C(0,'sc1 ec1 ty-1 sy-1','import json\n\nfor user in json.load(open("u.json")):\n    if user["age"] >= 20:\n        print(user["name"])','数行で用事を片付ける','py'),
+// 1-8: 導入（馴染みやすい定番コードと思想で大きな方向性を掴む）
 I(0,'ty2 ex1','コンパイラに|怒られるのは、|優しさだ','実行する前に間違いを知りたい。'),
+C(0,'sc1 ec1 ty-1 sy-1','import json\n\n# 20歳以上の名前を一覧表示\nfor user in json.load(open("u.json")):\n    if user["age"] >= 20:\n        print(user["name"])','数行で用事を片付ける','py'),
 I(0,'sc2 ty-1','型を考える前に、|まず動かしたい','試して、見て、直す。その速さが大事。'),
-I(1,'pu2','一度決めた値は、|変わらないでほしい','更新したければ新しい値を作ればいい。'),
-I(1,'mn2','言語仕様は、|一日で読み切れる|量がいい','機能を足すより、規則を減らす。'),
-I(1,'ll2','メモリの置き場所は、|自分で決めたい','いつ確保し、いつ解放するかまで把握する。'),
-I(1,'mt2','言語に不満なら、|言語のほうを|変える','問題に合わせた構文を作って書く。'),
-I(0,'ec2','ライブラリと|求人の多さは、|正義だ','困ったとき、検索すれば答えがある。'),
+C(0,'ex2 er2 mn1 sy-1','f, err := os.Open(name)\nif err != nil {\n    return err\n}\ndefer f.Close()  // 関数終了時に閉じる','エラーは値。|毎回その場で処理する','go'),
 I(0,'ob2','データと振る舞いは、|ひとまとめがいい','オブジェクトに頼めば、自分で処理してくれる。'),
-I(1,'ex2 ty1 pu1','副作用は、|型に書いてあって|ほしい','読むだけで、何が起こりうるか分かる。'),
+C(0,'ob2 sc1 ex-1 ty-1','# 既存の整数クラスにメソッドを追加\nclass Integer\n  def minutes = self * 60\nend\n\n5.minutes  # => 300','組み込みの整数にも、後からメソッドを足す','rb'),
+I(0,'ec2','ライブラリと|求人の多さは、|正義だ','困ったとき、検索すれば答えがある。'),
+C(0,'ll2 pu-1 mn1','// 終端の 0 までポインタを進めながらコピー\nvoid copy(char *d, const char *s) {\n  while ((*d++ = *s++))\n    ;\n}','番地を直接歩いて、1バイトずつ写す','c'),
+// 9-18: コア軸網羅（18枚目の初マッチまでに主要軸を一通り通る）
+I(1,'pu2','一度決めた値は、|変わらないでほしい','更新したければ新しい値を作ればいい。'),
+C(1,'ll1 ty1 ex2 er1 mn-1',"// 'a は戻り値の有効期間をそろえる印\nfn longest<'a>(a: &'a str, b: &'a str)\n    -> &'a str {\n    if a.len() > b.len() { a } else { b }\n}",'参照がいつまで有効かを、|型に書く','rs'),
+I(1,'er2','エラーは|例外で飛ばさず、|値で返したい','失敗する可能性を、戻り値の型で見えるようにする。'),
+C(1,'ty2 mn-1 ec1','// 配列型なら要素の型 U を取り出す\ntype Elem<T> =\n  T extends (infer U)[] ? U : never;\n\ntype N = Elem<number[]>;  // number','型の世界でも計算する','ts'),
+I(1,'ev-2','コードは普通の|テキストファイルで|持ちたい','好きなエディタとGitで、いつも通り扱えるのが一番。'),
+C(1,'ty2 pu1 ob-1','(* 数と足し算の型 *)\ntype expr =\n  | Num of int\n  | Add of expr * expr\n\nlet rec eval = function\n  | Num n -> n\n  | Add (a, b) -> eval a + eval b','形を型で決めて、場合分けで処理する','ml'),
 I(1,'cc2','落ちるのは前提。|すぐ立ち直ればいい','小さく分けて、壊れた部分だけ再起動する。'),
-I(1,'sy2','記号で済むなら、|記号がいい','全体が一目に収まるほうが理解しやすい。'),
-I(1,'pf2','プログラムと証明は、|同じものだ','テストより、正しいことの証明がほしい。'),
-C(2,'ll1 ty1 ex2 mn-1',"fn longest<'a>(a: &'a str, b: &'a str)\n    -> &'a str {\n    if a.len() > b.len() { a } else { b }\n}",'参照がいつまで有効かを、|型に書く','rs'),
-C(2,'ob2 sy-1 ec1 ex1','public class Counter {\n  private int count = 0;\n\n  public void increment() {\n    this.count++;\n  }\n}','長くても、役割と公開範囲がはっきりしている','java'),
-C(2,'ex2 pu1 ty1 ec-1','fun ask-name() : console string\n  println("name?")\n  "koka"\n\nfun half(n : int) : exn int\n  if n.is-odd then throw("odd")\n  else n / 2','戻り値の隣に、起こりうる副作用が並ぶ','koka'),
-C(2,'mn2 un2 ll1','variable count\n: square  dup * ;\n: tick    1 count +! ;\n\n5 square .','単語をスタックの上でつなぐだけ','forth'),
-C(2,'ty2 mn-1 ec1','type Elem<T> =\n  T extends (infer U)[] ? U : never;\n\ntype N = Elem<number[]>;  // number','型の世界でも計算する','ts'),
-C(2,'ll2 ex2 mn1','const buf = try allocator.alloc(u8, 1024);\ndefer allocator.free(buf);','メモリを確保する道具まで、|引数で渡す','zig'),
-C(2,'pu1 sc1 ty-1 cc1','"the quick brown fox"\n|> String.split()\n|> Enum.map(&String.capitalize/1)\n|> Enum.join(" ")','値を上から下へ流していく','ex'),
-C(2,'mn2 sc1 ty-1','local Dog = {}\nDog.__index = Dog\n\nfunction Dog.new(name)\n  return setmetatable({name = name}, Dog)\nend','クラスはない。テーブルから組み立てる','lua'),
-C(2,'mt2 ll1 mn-2 ty1','template <int N>\nstruct Fact {\n  static constexpr int v =\n    N * Fact<N - 1>::v;\n};\ntemplate <> struct Fact<0> {\n  static constexpr int v = 1;\n};','コンパイル中に階乗を計算し終える','cpp'),
-C(2,'ar2 sc1','f(x) = 2x^2 + 3x + 1\n\nxs = 0:0.1:10\nys = f.(xs)','数式の見た目のまま、配列全体に適用する','jl'),
-C(2,'ob2 un2 mn1','x > 0\n  ifTrue: [ \'plus\' ]\n  ifFalse: [ \'minus or zero\' ]','ifすら構文ではなく、オブジェクトへのメッセージ','st'),
-C(2,'un1 pu2 sc1 ty-1','(->> orders\n     (filter :paid)\n     (map :price)\n     (reduce +))','普通のデータを、普通の関数に通す','clj'),
-I(2,'mn-2','書き方は、|何通りもあるほど|楽しい','場面に合わせて、いちばん気持ちいい書き方を選ぶ。'),
+C(1,'pu1 sc1 ty-1 cc1','"the quick brown fox"\n|> String.split()\n|> Enum.map(&String.capitalize/1)\n|> Enum.join(" ")\n# => "The Quick Brown Fox"','値を上から下へ流していく','ex'),
+I(1,'mn2','言語仕様は、|一日で読み切れる|量がいい','機能を足すより、規則を減らす。'),
+C(1,'ob2 sy-1 ec1 ex1 er-1','public class Counter {\n  private int count = 0;  // 外部非公開\n\n  public void increment() {\n    this.count++;\n  }\n}','長くても、役割と公開範囲がはっきりしている','java'),
+// 19-34: パラダイム深掘り
+I(2,'ll2','メモリの置き場所は、|自分で決めたい','いつ確保し、いつ解放するかまで把握する。'),
+C(2,'ll2 ex2 er1 mn1','// 指定した allocator で1024バイト確保\nconst buf = try allocator.alloc(u8, 1024);\ndefer allocator.free(buf);  // 終了時に解放','メモリを確保する道具まで、|引数で渡す','zig'),
 I(2,'ll-2','メモリのことは、|忘れていたい','片付けは処理系の仕事。'),
-I(2,'mt-2','マクロは、|他人のコードを|読みにくくする','どの現場でも同じ構文で読めるほうがいい。'),
-I(2,'ec-2','誰も知らない|言語ほど、燃える','情報がないなら、処理系のソースを読む。'),
-I(2,'sy-2','コードは、|文章のように|読めるべきだ','少し長くても、単語で書いてあるほうがいい。'),
-I(2,'ex-2','細かいことは、|察してほしい','よくある場面では、書かなくても動くのが理想。'),
-I(2,'dc2','「どうやるか」より|「何がほしいか」|だけ書きたい','手順は処理系に考えさせる。'),
+C(2,'pu2 ty1 sy1','-- 先頭 p より小さい要素と大きい要素に分ける\nqsort []     = []\nqsort (p:xs) =\n  qsort [x | x <- xs, x < p]\n  ++ [p] ++\n  qsort [x | x <- xs, x >= p]','定義をそのまま書いたら、並べ替えになる','hs'),
+I(2,'ex2 ty1 pu1','副作用は、|型に書いてあって|ほしい','読むだけで、何が起こりうるか分かる。'),
+C(2,'cc2 pu1','loop(N) ->\n  receive\n    inc      -> loop(N + 1);    % 1増やす\n    {get, P} -> P ! N, loop(N)  % Pへ返信\n  end.','状態を持つのは変数ではなく、小さなプロセス','erl'),
 I(2,'ob-2','継承は、|一生使わなくていい','データと関数があれば足りる。'),
-I(2,'un2','コードもデータも、|同じ形であって|ほしい','特別な構文は少ないほど美しい。'),
-I(2,'ar2','ループを書いたら、|負けだ','配列を丸ごとひとつの値として扱う。'),
-I(2,'sc-2','ビルドして、|実行ファイルを|1個渡したい','相手の環境に処理系を入れさせない。'),
-I(2,'pu-1 ex-1','状態は、その場で|書き換えるのが|素直だ','機械の動きに合わせて、上から順に書く。')
+C(2,'mn2 sc1 ty-1','local Dog = {}\nDog.__index = Dog  -- 継承元の参照先\n\nfunction Dog.new(name)\n  return setmetatable({name = name}, Dog)\nend','クラスはない。テーブルから組み立てる','lua'),
+I(2,'mt2','言語に不満なら、|言語のほうを|変える','問題に合わせた構文を作って書く。'),
+C(2,'un1 pu2 sc1 ty-1','; 支払い済み注文の金額を合計\n(->> orders\n     (filter :paid)\n     (map :price)\n     (reduce +))','普通のデータを、普通の関数に通す','clj'),
+I(2,'mt-2','マクロは、|他人のコードを|読みにくくする','どの現場でも同じ構文で読めるほうがいい。'),
+C(2,'un2 mn1 pu1','; 空なら z、そうでなければ先頭から畳み込む\n(define (fold f z xs)\n  (if (null? xs)\n      z\n      (f (car xs)\n         (fold f z (cdr xs)))))','括弧と式だけ。文法はこれで全部','scm'),
+I(2,'er-2','異常時は、|例外で一気に|抜けたい','正常な流れのコードが、エラー分岐で埋もれるのは嫌だ。'),
+C(2,'ar2 sc1','f(x) = 2x^2 + 3x + 1\n\nxs = 0:0.1:10\nys = f.(xs)  # ドットで各要素に適用','数式の見た目のまま、配列全体に適用する','jl'),
+I(2,'sy-2','コードは、|文章のように|読めるべきだ','少し長くても、単語で書いてあるほうがいい。'),
+C(2,'dc2 un1','% 親か、親の先祖なら「先祖」\nancestor(X, Y) :- parent(X, Y).\nancestor(X, Y) :-\n  parent(X, Z),\n  ancestor(Z, Y).\n\n?- ancestor(Who, joe).  % 先祖を探す','関係だけ書いて、答えは探してもらう','pro'),
+// 35-52: ディープ＆尖った世界
+I(3,'dc2','「どうやるか」より|「何がほしいか」|だけ書きたい','手順は処理系に考えさせる。'),
+C(3,'ex2 pu1 ty1 er-1 ec-1','// console: 入出力あり\nfun ask-name() : console string\n  println("name?")\n  "koka"\n\n// exn: 例外を投げうる\nfun half(n : int) : exn int\n  if n.is-odd then throw("odd")\n  else n / 2','戻り値の隣に、起こりうる副作用が並ぶ','koka'),
+I(3,'pf2','プログラムと証明は、|同じものだ','テストより、正しいことの証明がほしい。'),
+C(3,'pf2 ty1','-- 「p かつ q」から「q かつ p」を証明\ntheorem swap (h : p ∧ q) : q ∧ p :=\n  ⟨h.2, h.1⟩  -- 右と左を入れ替える','型が命題、プログラムが証明','lean'),
+I(3,'sy2','記号で済むなら、|記号がいい','全体が一目に収まるほうが理解しやすい。'),
+C(3,'ar2 sy2','⍝ +⌿ が合計、≢ が個数\navg ← +⌿ ÷ ≢\n\navg 3 1 4 1 5  ⍝ => 2.8','「合計 割る 個数」を|記号だけで書く','apl'),
+I(3,'ar2','ループを書いたら、|負けだ','配列を丸ごとひとつの値として扱う。'),
+C(3,'mt2 un1 ev1','; 条件が真のあいだ繰り返す while を定義\n(defmacro while (test &body body)\n  `(loop\n     (unless ,test (return))\n     ,@body))','ほしい制御構文は、自分で作る','cl'),
+I(3,'un2','コードもデータも、|同じ形であって|ほしい','特別な構文は少ないほど美しい。'),
+C(3,'ob2 un2 mn1 ev2','"真偽値オブジェクトにブロックを渡す"\nx > 0\n  ifTrue: [ \'plus\' ]\n  ifFalse: [ \'minus or zero\' ]','ifすら構文ではなく、オブジェクトへのメッセージ','st'),
+I(3,'ev2','専用環境の中で、|生きたプログラムを|育てたい','ファイル単位ではなく、環境ごと対話的に作り込む。'),
+C(3,'mn2 un2 ll1','variable count\n: square  dup * ;       \\ 複製して掛ける\n: tick    1 count +! ;  \\ countに1足す\n\n5 square .              \\ => 25','単語をスタックの上でつなぐだけ','forth'),
+I(3,'mn-2','書き方は、|何通りもあるほど|楽しい','場面に合わせて、いちばん気持ちいい書き方を選ぶ。'),
+C(3,'mt2 ll1 mn-2 ty1','// テンプレートの再帰で N! を計算\ntemplate <int N>\nstruct Fact {\n  static constexpr int v =\n    N * Fact<N - 1>::v;\n};\ntemplate <> struct Fact<0> {\n  static constexpr int v = 1;\n};','コンパイル中に階乗を計算し終える','cpp'),
+I(3,'ex-2','細かいことは、|察してほしい','よくある場面では、書かなくても動くのが理想。'),
+I(3,'sc-2','ビルドして、|実行ファイルを|1個渡したい','相手の環境に処理系を入れさせない。'),
+I(3,'pu-1 ex-1','状態は、その場で|書き換えるのが|素直だ','機械の動きに合わせて、上から順に書く。'),
+I(3,'ec-2','誰も知らない|言語ほど、燃える','情報がないなら、処理系のソースを読む。')
 ].map((c,i)=>({...c,i,w:c.w.split(' ').map(s=>[K.indexOf(s.slice(0,2)),+s.slice(2)])}));
-const MEET=[18,28,38,48]; // この枚数に答えるたび、1言語とマッチする
+const MEET=[18,30,42,52]; // この枚数に答えるたび、1言語とマッチする
 
 // 答え: -1 合わない / 0 わからない / 1 好き / 2 大好き
 function judge(ans){
@@ -429,18 +447,19 @@ function judge(ans){
   const imp=sum.map((s,a)=>Math.abs(s)/(abs[a]+1)), tot=imp.reduce((a,b)=>a+b,0)||1;
   const rank=LANGS.map(l=>{
     let f=0;for(let a=0;a<K.length;a++)f+=imp[a]*(1-Math.abs(u[a]-l.v[a])/2);
-    return{l,f:Math.max(0,Math.min(1,f/tot+(bonus[l.id]||0)))};
+    const base=f/tot,bon=bonus[l.id]||0;
+    return{l,base,bon,f:Math.max(0,Math.min(1,base+bon))};
   }).sort((a,b)=>b.f-a.f);
-  return{u,imp,rank};
+  return{u,imp,rank,sum,abs,tot,bonus};
 }
 
-const $=i=>document.getElementById(i),KEY='pl-match-v3';
+const $=i=>document.getElementById(i),KEY='pl-match-v4';
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // 言語ごとの予約語。コメント・文字列・識別子の規則は下の LEX で切り替える
 const KW=Object.fromEntries(`py for in if else import def return|js const let return|ts type interface extends infer kind|rb class def end puts do|go func if return defer make chan nil|rs let fn if else mut|c const while return if|cpp template struct static constexpr return const|zig fn const try defer return if else comptime|odin for in|nim import echo|java record return new public private class void int|kt val var fun it|cs var from in where select|swift if let print|scala enum case|hs where let in|ml let rec function type of match with|sml fun|fs fun let|elm case of|gleam fn|ex do end|erl receive end|clj |scm define if lambda let|rkt define-syntax-rule if void|cl defmacro loop unless return|coal coalton-toplevel declare define|janet def print|lua local function return end|pl while print if|php echo fn|r mean|jl function end|pro |idr |lean theorem|koka fun if then else val throw|roc |uni |st |forth variable`.split('|').map(l=>{const[a,...b]=l.trim().split(' ');return[a,new Set(b)]}));
 const LISP=['clj','scm','rkt','cl','coal','janet'],DASH=[...LISP,'koka'],Q1=['py','js','rb','pl','php','lua','st'];
-const COM={hash:['py','rb','pl','r','jl','nim','ex','janet'],dash:['hs','lua','elm','idr','lean','uni'],pct:['erl','pro'],semi:['clj','scm','rkt','cl','coal'],none:['apl','uiua','forth','ml','sml','st','roc']};
-const comment=g=>COM.hash.includes(g)?'#.*':COM.dash.includes(g)?'--.*':COM.pct.includes(g)?'%.*':COM.semi.includes(g)?';.*':COM.none.includes(g)?'(?!)':'\\/\\/.*';
+const COM={hash:['py','rb','pl','r','jl','nim','ex','janet'],dash:['hs','lua','elm','idr','lean','uni'],pct:['erl','pro'],semi:['clj','scm','rkt','cl','coal'],none:['uiua','sml','roc']};
+const comment=g=>g==='apl'?'⍝.*':g==='forth'?'\\\\ .*':g==='ml'?'\\(\\*[\\s\\S]*?\\*\\)':g==='st'?'"[^"\\n]*"':COM.hash.includes(g)?'#.*':COM.dash.includes(g)?'--.*':COM.pct.includes(g)?'%.*':COM.semi.includes(g)?';.*':COM.none.includes(g)?'(?!)':'\\/\\/.*';
 const LEX={};
 const lex=g=>LEX[g]??=new RegExp(`(?<k>#lang \\w+|<\\?php)|(?<c>${comment(g)})|(?<s>"[^"\\n]*"${Q1.includes(g)?"|'[^'\\n]*'":''}${g==='rb'?'|%w\\[[^\\]]*\\]':''}${g==='pl'?'|\\/\\w+\\/\\w*':''})|(?<n>\\b\\d+(?:\\.\\d+)?)|(?<w>${DASH.includes(g)?"[A-Za-z_](?:[\\w!?*]|-(?=\\w)|->(?=\\w))*":"[A-Za-z_][\\w']*[!?]?"})|(?<o>[^\\s\\w"(){}\\[\\],;.]+)`,'g');
 const tok=(src,g)=>{const o=[];let at=0;
@@ -450,7 +469,7 @@ const tok=(src,g)=>{const o=[];let at=0;
     o.push(['',src.slice(at,m.index)],[c,w]);at=end}
   o.push(['',src.slice(at)]);return o};
 const hl=(src,g)=>tok(src,g).map(([c,w])=>c?`<span class="${c}">${esc(w)}</span>`:esc(w)).join('');
-const pre=(s,g)=>`<pre><code style="--n:${Math.max(...s.split('\n').map(l=>l.length))}">${hl(s,g)}</code></pre>`;
+const pre=(s,g)=>`<pre><code style="--n:${Math.max(...s.split('\n').map(l=>l.replace(/[\u3000-\u9fff\uff00-\uffef]/g,'xx').length))}">${hl(s,g)}</code></pre>`;
 // 文節の切れ目だけで改行させる: 単語境界のうち「ひらがな等 → それ以外」の変わり目に <wbr> を置く。文中の | は手で決めた改行
 const seg=globalThis.Intl?.Segmenter&&new Intl.Segmenter('ja',{granularity:'word'});
 const chunks=s=>{if(!seg)return[...s];const o=[''];let b='';for(const{segment:w}of seg.segment(s)){if(/[ぁ-ん、。]$/.test(b)&&!/^[ぁ-ん、。」）)]/.test(w))o.push('');o[o.length-1]+=w;b=w}return o};
@@ -475,9 +494,7 @@ function picture(l,pct,hits=[]){
   if(l.name!=='PLマッチング')say('PLマッチング',64,574,30,ink);
   return c;
 }
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const mix=r=>{const p=k=>shuffle(CARDS.filter(c=>c.r===r&&!!c.code===k).map(c=>c.i)),a=p(true),b=p(false),o=[];while(a.length||b.length){if(a.length)o.push(a.pop());if(b.length)o.push(b.pop())}return o};
-const fresh=()=>({order:[...mix(0),...mix(1),...mix(2)],ans:[],met:[],seen:0,view:'top'});
+const fresh=()=>({order:CARDS.map(c=>c.i),ans:[],met:[],seen:0,view:'top'});
 let S=fresh();
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.ans)&&o.ans.length&&o.order.length===CARDS.length&&o.order.every(i=>CARDS[i])&&Array.isArray(o.met)&&o.met.every(i=>L[i]))S=o}catch{}
 if(!S.ans.length)S.view='top';
@@ -563,7 +580,7 @@ function showResult(){
 <section class="band white"><div class="in"><h2 class="ph">あなたの好みと<wbr>${b.name}の位置</h2><p class="key"><i></i>あなた<i class="la"></i>${b.name}</p><div class="two">${ax.slice(0,8).map(o=>`<div class="ax"><span class="${u[o.a]<0?'on':''}">${AX[o.a][1]}</span><span class="${u[o.a]>0?'on':''}">${AX[o.a][2]}</span><div class="trk"><i style="left:${3+47*(u[o.a]+1)}%"></i><i class="la" style="left:${3+47*(b.v[o.a]+1)}%"></i></div></div>`).join('')}</div></div></section>
 ${liked.length?`<section class="band"><div class="in"><h2>好きだったコード</h2><div class="rev">${liked.map(([i,s])=>`<div>${pre(CARDS[i].code,CARDS[i].lang)}<p>${known(CARDS[i].lang)?L[CARDS[i].lang].name:'まだ秘密'}${s>1?'（大好き）':''}</p></div>`).join('')}</div>${tog}</div></section>`:''}
 <section class="band white"><div class="in"><details><summary style="cursor:pointer;font-weight:700;min-height:44px">まだ出会っていない${rest.length}言語</summary><div class="two">${rest.map(langRow).join('')}</div></details></div></section>
-<footer class="ft">@reiharu(rei78_4e) · v1.1.0</footer>`;
+<footer class="ft">@reiharu(rei78_4e) · <button class="ver" type="button" title="Debugモード切替">v1.2.0</button></footer>`;
   $('again').onclick=reset;
   R.querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>{focusId=e.dataset.id;justMet=null;go('result')});
   R.querySelectorAll('.tog').forEach((e,i)=>e.onclick=()=>{const y=e.getBoundingClientRect().top;S.reveal=!S.reveal;draw();const n=$('result').querySelectorAll('.tog')[i];n.focus({preventScroll:true});scrollBy(0,n.getBoundingClientRect().top-y)});
@@ -585,13 +602,44 @@ ${liked.length?`<section class="band"><div class="in"><h2>好きだったコー�
 }
 function reset(){focusId=justMet=null;S=fresh();S.view='play';draw();scrollTo(0,0)}
 document.querySelectorAll('#top .in:not(.lead) h2,#top .in:not(.lead) p').forEach(e=>{e.className='ph';e.innerHTML=ph(e.textContent)});
-$('fan').innerHTML=[[13,1],[15,1],[9,0]].map(([i,k])=>face(CARDS[i],k)).join('');
+$('fan').innerHTML=[[0,1],[16,1],[13,0]].map(([i,k])=>face(CARDS[i],k)).join('');
 $('names').innerHTML=LANGS.map(l=>`<span>${l.name}</span>`).join('');
 $('poles').innerHTML=AX.map(a=>`<div><span>${a[1]}</span><span>${a[2]}</span></div>`).join('');
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='new'?reset():go('play'));
 $('home').onclick=()=>go('top');
+let dbg=new URLSearchParams(location.search).has('debug');
+const syncDbg=()=>{$('dbgBtn').hidden=!dbg};
+syncDbg();
+document.addEventListener('click',e=>{if(e.target.closest('.ver')){dbg=!dbg;syncDbg()}});
+const SL={'-1':'合わない(-1)','0':'わからない(0)','1':'好き(+1)','2':'大好き(+2)'};
+const sg=n=>(n>=0?'+':'')+n.toFixed(2);
+function buildLog(){
+  const res=judge(S.ans),nextM=MEET.find(m=>m>S.ans.length);
+  const lines=[
+    `=== PL-MATCH DEBUG LOG ===`,
+    `回答数: ${S.ans.length}/${CARDS.length} (有効: ${answered()}) | マッチ済: ${S.met.join(', ')||'なし'} | 次のマッチ: ${nextM??'完了'}`,
+    ``,
+    `--- 1. 選択肢ログ (${S.ans.length}件) ---`,
+    ...S.ans.map(([i,s],idx)=>{
+      const c=CARDS[i],k=s<0?-.8:s,tag=c.code?`r${c.r} code:${c.lang}`:`r${c.r} idea`;
+      const label=(c.q||c.t).replaceAll('|',''),ws=c.w.map(([a,w])=>`${K[a]}${w>0?'+':''}${w}`).join(' ');
+      return `#${String(idx+1).padStart(2,'0')} [${tag}] ${label} => ${SL[s]}${s?` (k=${k})`:''} | ${ws}`;
+    }),
+    ``,
+    `--- 2. 軸ごとの集計・重み (tot=${res.tot.toFixed(3)}) ---`,
+    ...AX.map(([k,l,r],a)=>`${k.padEnd(2)} (${l} <-> ${r}): sum=${sg(res.sum[a])} abs=${String(res.abs[a]).padStart(2)} u=${sg(res.u[a])} imp=${res.imp[a].toFixed(3)} (${(res.imp[a]/res.tot*100).toFixed(1)}%)`),
+    ``,
+    `--- 3. 相性スコア計算結果 (全${res.rank.length}言語) ---`,
+    ...res.rank.map((r,idx)=>`${String(idx+1).padStart(2,'0')}. ${r.l.name.padEnd(12)} ${String(pc(r.f)).padStart(3)}% (f=${r.f.toFixed(4)} = base ${r.base.toFixed(4)} + bonus ${sg(r.bon)})${S.met.includes(r.l.id)?' [MATCH]':''}`)
+  ];
+  return { text: lines.join('\n'), data: { ans: S.ans, met: S.met, ...res } };
+}
+$('dbgBtn').onclick=()=>{const{text,data}=buildLog();console.log('[PL-MATCH DEBUG]\n'+text,data);$('dbgOut').textContent=text;$('dbgCopy').textContent='コピー';$('dbgDlg').showModal()};
+$('dbgClose').onclick=()=>$('dbgDlg').close();
+$('dbgDlg').onclick=e=>{if(e.target===$('dbgDlg'))$('dbgDlg').close()};
+$('dbgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('dbgOut').textContent);$('dbgCopy').textContent='コピーしました'}catch{}};
 draw();
-globalThis.__pl={LANGS,CARDS,judge,K,picture};
+globalThis.__pl={LANGS,CARDS,judge,K,picture,buildLog};
 }
 </script>
 </body>
