@@ -3,7 +3,5 @@
   "name": "pl-match",
   "compatibility_date": "2026-01-01",
   "assets": { "directory": "./public" },
-  // ドメインを変えるときは public/ 内のOG用URLも一緒に置き換える:
-  //   grep -rl pl-match.78.cc . | xargs sed -i 's/pl\.rei78\.cc/新しいドメイン/g'
   "routes": [{ "pattern": "pl-match.rei78.cc", "custom_domain": true }]
 }
