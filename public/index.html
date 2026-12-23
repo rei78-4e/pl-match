@@ -446,11 +446,63 @@ function judge(ans){
   const u=sum.map((s,a)=>abs[a]?Math.max(-1,Math.min(1,s/abs[a])):0);
   const imp=sum.map((s,a)=>Math.abs(s)/(abs[a]+1)), tot=imp.reduce((a,b)=>a+b,0)||1;
   const rank=LANGS.map(l=>{
-    let f=0;for(let a=0;a<K.length;a++)f+=imp[a]*(1-Math.abs(u[a]-l.v[a])/2);
+    let f=0;for(let a=0;a<K.length;a++)f+=imp[a]*Math.pow(1-Math.abs(u[a]-l.v[a])/2,1.45);
     const base=f/tot,bon=bonus[l.id]||0;
     return{l,base,bon,f:Math.max(0,Math.min(1,base+bon))};
   }).sort((a,b)=>b.f-a.f);
   return{u,imp,rank,sum,abs,tot,bonus};
+}
+
+// 案C: 強く反応している2軸が現実の45言語でほぼ両立しない（該当2言語以下）ペアを検知
+function detectConflicts(u,imp){
+  const active=[];
+  for(let a=0;a<K.length;a++)if(Math.abs(u[a])>=.45&&imp[a]>=.22)active.push(a);
+  const out=[];
+  for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++){
+    const a=active[i],b=active[j],sa=Math.sign(u[a]),sb=Math.sign(u[b]);
+    let fit=0;for(const l of LANGS)if(l.v[a]*sa>=.5&&l.v[b]*sb>=.5)fit++;
+    if(fit<=2)out.push({a,b,sa,sb,fit});
+  }
+  return out;
+}
+
+// 案A(上位分断) + 案B(大好き深掘り) + 案C(矛盾確認) で未出題カードを優先度順に並べる
+function rankRemaining(ans,rem,met=[]){
+  const n=ans.length;
+  if(n<6||rem.length<=1)return{ranked:rem.map(idx=>({idx,reason:'導入',score:0})),conflicts:[]};
+  const {u,imp,abs,rank}=judge(ans);
+  const pool=rank.filter(r=>!met.includes(r.l.id)).slice(0,8);
+  const pW=pool.map((_,i)=>Math.exp(-i*.25)),pSum=pW.reduce((a,b)=>a+b,0)||1;
+  const loveAx=K.map(()=>0);
+  ans.forEach(([ci,s],idx)=>{
+    if(s===2){const rec=.6+.4*((idx+1)/n);for(const[a,w]of CARDS[ci].w)if(Math.abs(w)>=1)loveAx[a]+=Math.sign(w)*Math.abs(w)*rec}
+  });
+  const conflicts=detectConflicts(u,imp),conflictAx=K.map(()=>0);
+  for(const{a,b,fit}of conflicts){
+    conflictAx[a]+=(3-fit)/(1+abs[a]*.3);
+    conflictAx[b]+=(3-fit)/(1+abs[b]*.3);
+  }
+  const last1=!!CARDS[ans[n-1][0]].code,last2=n>=2&&last1===!!CARDS[ans[n-2][0]].code;
+  const ranked=rem.map(ci=>{
+    const c=CARDS[ci],wSum=c.w.reduce((s,[,w])=>s+Math.abs(w),0)||1,wNorm=Math.hypot(...c.w.map(([,w])=>w))||1;
+    const preds=pool.map(r=>c.w.reduce((s,[a,w])=>s+w*r.l.v[a],0)/wNorm);
+    const mean=preds.reduce((s,p,i)=>s+p*pW[i],0)/pSum;
+    const variance=preds.reduce((s,p,i)=>s+pW[i]*(p-mean)*(p-mean),0)/pSum;
+    const splitScore=Math.sqrt(variance)*2.0;
+    const freshScore=c.w.reduce((s,[a,w])=>s+(abs[a]===0?Math.abs(w):0),0)/wSum*(n<18?.35:.1);
+    let loveScore=0;
+    for(const[a,w]of c.w)if(loveAx[a]&&Math.sign(loveAx[a])===Math.sign(w))loveScore+=Math.min(2,Math.abs(loveAx[a]))*Math.abs(w)/(1+abs[a]*.35);
+    loveScore=(loveScore/wSum)*.55;
+    let conflictScore=0,hitC=0;
+    for(const[a,w]of c.w)if(conflictAx[a]>0){hitC++;conflictScore+=conflictAx[a]*Math.abs(w)}
+    conflictScore=hitC===1?Math.min(1.2,(conflictScore/wSum)*.55):Math.min(.6,(conflictScore/wSum)*.2);
+    const rhythm=(!!c.code!==last1)?(last2?.85:.35):0;
+    const deepPenalty=(c.r===3&&n<12&&loveScore<.25&&conflictScore<.25)?-.35:0;
+    const score=splitScore+freshScore+loveScore+conflictScore+rhythm+deepPenalty;
+    const reason=conflictScore>=splitScore*.5&&conflictScore>=.3?'C:矛盾確認':loveScore>=splitScore*.5&&loveScore>=.25?'B:大好き深掘り':'A:上位分断';
+    return{idx:ci,score,reason};
+  }).sort((a,b)=>b.score-a.score);
+  return{ranked,conflicts};
 }
 
 const $=i=>document.getElementById(i),KEY='pl-match-v4';
@@ -518,17 +570,23 @@ function draw(){
   $(res?'tabR':'tabP').setAttribute('aria-current','page');
   if(res)return showResult();
   const n=S.ans.length,end=n>=CARDS.length;
-  $('deck').innerHTML=end?'<div class="end"><h2>カードは全部見ました</h2><button id="toR">マッチを見る</button><button id="again2">最初からやり直す</button></div>':[2,1,0].filter(k=>n+k<CARDS.length).map(k=>face(CARDS[S.order[n+k]],k)).join('');
+  $('deck').innerHTML=end?'<div class="end"><h2>カードは全部見ました</h2><button id="toR">マッチを見る</button><button id="again2">最初からやり直す</button></div>':[2,1,0].filter(k=>n+k<CARDS.length).map(k=>k?`<article class="card back${k}" aria-hidden="true"></article>`:face(CARDS[S.order[n]],0)).join('');
   if(end){$('toR').onclick=()=>go('result');$('again2').onclick=reset}
   else if(!n)$('deck').querySelector('.top').classList.add('hint');
   for(const b of ['no','skip','love','yes'])$(b).disabled=end;
   $('undo').disabled=!n;
 }
 const go=v=>{if(busy)return;if(v!=='result')justMet=null;S.view=v;draw();scrollTo(0,0)};
+function reorder(){
+  const n=S.ans.length;
+  if(n<6||n>=CARDS.length)return;
+  const {ranked}=rankRemaining(S.ans,S.order.slice(n),S.met);
+  S.order.splice(n,S.order.length-n,...ranked.map(r=>r.idx));
+}
 function meet(){
-  const n=S.ans.length;if(S.met.length>=MEET.filter(m=>m<=n).length||!answered())return;
+  const n=S.ans.length;if(S.met.length>=MEET.filter(m=>m<=n).length||!answered())return false;
   const hit=judge(S.ans).rank.find(r=>!S.met.includes(r.l.id));
-  S.met.push(hit.l.id);focusId=justMet=hit.l.id;go('result');
+  S.met.push(hit.l.id);focusId=justMet=hit.l.id;reorder();go('result');return true;
 }
 let focusId=null,justMet=null;
 let busy=false;
@@ -536,10 +594,21 @@ function answer(s){
   if(busy||S.view!=='play')return;
   const el=$('deck').querySelector('.top');if(!el)return;
   busy=true;el.classList.remove('drag','hint');
+  S.ans.push([S.order[S.ans.length],s]);
+  const n=S.ans.length,willMeet=S.met.length<MEET.filter(m=>m<=n).length&&answered();
+  if(!willMeet){
+    reorder();
+    const b1=$('deck').querySelector('.back1');
+    if(b1&&n<CARDS.length){
+      b1.outerHTML=face(CARDS[S.order[n]],1);
+      const nb1=$('deck').querySelector('.back1');
+      if(nb1){nb1.getBoundingClientRect();nb1.style.transform='none'}
+    }
+  }
   const [x,y,r]={'-1':[-130,10,-18],'1':[130,10,18],'2':[0,-130,0],'0':[0,130,0]}[s];
   el.style.transform=`translate(${x}%,${y}%) rotate(${r}deg)`;el.style.opacity=0;
   const q=el.querySelector({'-1':'.l','1':'.r','2':'.u'}[s]);if(q)q.style.opacity=1;
-  setTimeout(()=>{busy=false;S.ans.push([S.order[S.ans.length],s]);draw();meet()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
+  setTimeout(()=>{busy=false;if(!meet())draw()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
 }
 function undo(){if(!busy&&S.view==='play'&&S.ans.length){S.ans.pop();draw()}}
 
@@ -614,16 +683,30 @@ document.addEventListener('click',e=>{if(e.target.closest('.ver')){dbg=!dbg;sync
 const SL={'-1':'合わない(-1)','0':'わからない(0)','1':'好き(+1)','2':'大好き(+2)'};
 const sg=n=>(n>=0?'+':'')+n.toFixed(2);
 function buildLog(){
-  const res=judge(S.ans),nextM=MEET.find(m=>m>S.ans.length);
+  const res=judge(S.ans),nextM=MEET.find(m=>m>S.ans.length),conflicts=detectConflicts(res.u,res.imp);
+  const reasons=[],remSet=new Set(CARDS.map(c=>c.i)),simMet=[];
+  for(let idx=0;idx<S.ans.length;idx++){
+    const[ci]=S.ans[idx];
+    const{ranked}=rankRemaining(S.ans.slice(0,idx),[...remSet],simMet);
+    const found=ranked.find(r=>r.idx===ci);
+    reasons.push(found?found.reason:'導入');
+    remSet.delete(ci);
+    if(MEET.includes(idx+1)&&S.ans.slice(0,idx+1).some(a=>a[1])){
+      const hit=judge(S.ans.slice(0,idx+1)).rank.find(r=>!simMet.includes(r.l.id));
+      if(hit)simMet.push(hit.l.id);
+    }
+  }
+  const cText=conflicts.length?conflicts.map(({a,b,sa,sb,fit})=>`${K[a]}${sa>0?'+':'-'}×${K[b]}${sb>0?'+':'-'}(該当${fit})`).join(', '):'なし';
   const lines=[
     `=== PL-MATCH DEBUG LOG ===`,
     `回答数: ${S.ans.length}/${CARDS.length} (有効: ${answered()}) | マッチ済: ${S.met.join(', ')||'なし'} | 次のマッチ: ${nextM??'完了'}`,
+    `矛盾検知: ${cText}`,
     ``,
     `--- 1. 選択肢ログ (${S.ans.length}件) ---`,
     ...S.ans.map(([i,s],idx)=>{
       const c=CARDS[i],k=s<0?-.8:s,tag=c.code?`r${c.r} code:${c.lang}`:`r${c.r} idea`;
       const label=(c.q||c.t).replaceAll('|',''),ws=c.w.map(([a,w])=>`${K[a]}${w>0?'+':''}${w}`).join(' ');
-      return `#${String(idx+1).padStart(2,'0')} [${tag}] ${label} => ${SL[s]}${s?` (k=${k})`:''} | ${ws}`;
+      return `#${String(idx+1).padStart(2,'0')} [${reasons[idx]}|${tag}] ${label} => ${SL[s]}${s?` (k=${k})`:''} | ${ws}`;
     }),
     ``,
     `--- 2. 軸ごとの集計・重み (tot=${res.tot.toFixed(3)}) ---`,
@@ -632,14 +715,14 @@ function buildLog(){
     `--- 3. 相性スコア計算結果 (全${res.rank.length}言語) ---`,
     ...res.rank.map((r,idx)=>`${String(idx+1).padStart(2,'0')}. ${r.l.name.padEnd(12)} ${String(pc(r.f)).padStart(3)}% (f=${r.f.toFixed(4)} = base ${r.base.toFixed(4)} + bonus ${sg(r.bon)})${S.met.includes(r.l.id)?' [MATCH]':''}`)
   ];
-  return { text: lines.join('\n'), data: { ans: S.ans, met: S.met, ...res } };
+  return { text: lines.join('\n'), data: { ans: S.ans, met: S.met, conflicts, reasons, ...res } };
 }
 $('dbgBtn').onclick=()=>{const{text,data}=buildLog();console.log('[PL-MATCH DEBUG]\n'+text,data);$('dbgOut').textContent=text;$('dbgCopy').textContent='コピー';$('dbgDlg').showModal()};
 $('dbgClose').onclick=()=>$('dbgDlg').close();
 $('dbgDlg').onclick=e=>{if(e.target===$('dbgDlg'))$('dbgDlg').close()};
 $('dbgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('dbgOut').textContent);$('dbgCopy').textContent='コピーしました'}catch{}};
 draw();
-globalThis.__pl={LANGS,CARDS,judge,K,picture,buildLog};
+globalThis.__pl={LANGS,CARDS,judge,detectConflicts,rankRemaining,K,picture,buildLog};
 }
 </script>
 </body>
