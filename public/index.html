@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PLマッチング</title>
+<title>PLマッチング v2</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="claude:search" content="プログラミング言語との相性を診断するスワイプ式アプリ。トップ画面から始め、コード片や設計思想のカードを左右に振り分けると、途中で相性のよい言語とマッチし、45言語との相性も見られる。ピンクの地に大きなカードが重なるマッチングアプリ風の画面。Programming language matching quiz, personality-test style.">
 <meta name="description" content="コードと思想をスワイプして、相性のいい言語と出会う。">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="PLマッチング">
-<meta property="og:title" content="PLマッチング">
+<meta property="og:site_name" content="PLマッチング v2">
+<meta property="og:title" content="PLマッチング v2">
 <meta property="og:description" content="コードと思想をスワイプして、相性のいい言語と出会う。">
 <meta property="og:url" content="https://pl-match.rei78.cc/">
 <meta property="og:image" content="https://pl-match.rei78.cc/og.png">
@@ -44,7 +44,7 @@ button{-webkit-tap-highlight-color:transparent}
 #top .in{max-width:1100px;margin:auto}
 #top .first{height:100%;min-height:540px;max-height:860px;overflow:clip;padding:28px 20px 24px;container-type:inline-size}
 .lead{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;text-align:center}
-.lead h1{font-size:min(13.5cqi,76px);line-height:1.1;margin-bottom:10px;white-space:nowrap}
+.lead h1{font-size:min(12cqi,76px);line-height:1.1;margin-bottom:10px;white-space:nowrap}.lead h1 .v{font-size:.52em;font-weight:800;margin-left:.15em;color:var(--hot)}
 .lead p{font-size:17px}
 .go{display:grid;gap:8px;width:100%;max-width:400px;margin:0 auto}
 .go button{min-height:58px;font-size:18px}.go .cont{min-height:44px;background:none;font-size:16px}.go .main{background:light-dark(#c4004f,#ff7dab);color:light-dark(#fff,#2b0719)}
@@ -76,7 +76,7 @@ button{-webkit-tap-highlight-color:transparent}
 </style>
 <main id="top" hidden>
 <section class="band first"><div class="in lead">
-  <div class="txt"><h1>PLマッチング</h1><p class="ph">コードと思想をスワイプして、<br>相性のいい言語と出会う。</p></div>
+  <div class="txt"><h1>PLマッチング<span class="v">v2</span></h1><p class="ph">コードと思想をスワイプして、<br>相性のいい言語と出会う。</p></div>
   <div class="fan" id="fan" aria-hidden="true"></div>
   <div class="go"><button class="main" data-go="play">はじめる</button><button data-go="new" class="cont">最初から</button></div>
 </div></section>
@@ -88,7 +88,7 @@ button{-webkit-tap-highlight-color:transparent}
 <section class="band dark"><div class="in"><h2>待っている45言語</h2><p>定番から、研究用の言語、記号だけで書く言語まで。</p><div class="names" id="names"></div></div></section>
 <section class="band"><div class="in"><h2>相性を決める17の好み</h2><p>選んだカードから好みを読み取り、各言語の特徴と照らし合わせます。言語側の点数は制作時に付けた目安です。</p><div class="poles" id="poles"></div>
   <div class="go" style="margin-top:32px"><button class="main" data-go="play">はじめる</button></div><p style="margin-top:16px;font-size:14px;text-align:center">登録も通信も不要。回答はこのブラウザの中にだけ残ります。</p></div></section>
-<footer class="ft">@reiharu(rei78_4e) · <button class="ver" type="button" title="Debugモード切替">v1.2.0</button></footer>
+<footer class="ft">@reiharu(rei78_4e) · <button class="ver" type="button" title="Debugモード切替">v2.0.0</button></footer>
 </main>
 <style>
 #play{height:100%;min-height:540px;max-width:560px;margin:auto;padding:72px 16px 20px;display:flex;flex-direction:column;gap:12px;justify-content:center}
@@ -649,7 +649,7 @@ function showResult(){
 <section class="band white"><div class="in"><h2 class="ph">あなたの好みと<wbr>${b.name}の位置</h2><p class="key"><i></i>あなた<i class="la"></i>${b.name}</p><div class="two">${ax.slice(0,8).map(o=>`<div class="ax"><span class="${u[o.a]<0?'on':''}">${AX[o.a][1]}</span><span class="${u[o.a]>0?'on':''}">${AX[o.a][2]}</span><div class="trk"><i style="left:${3+47*(u[o.a]+1)}%"></i><i class="la" style="left:${3+47*(b.v[o.a]+1)}%"></i></div></div>`).join('')}</div></div></section>
 ${liked.length?`<section class="band"><div class="in"><h2>好きだったコード</h2><div class="rev">${liked.map(([i,s])=>`<div>${pre(CARDS[i].code,CARDS[i].lang)}<p>${known(CARDS[i].lang)?L[CARDS[i].lang].name:'まだ秘密'}${s>1?'（大好き）':''}</p></div>`).join('')}</div>${tog}</div></section>`:''}
 <section class="band white"><div class="in"><details><summary style="cursor:pointer;font-weight:700;min-height:44px">まだ出会っていない${rest.length}言語</summary><div class="two">${rest.map(langRow).join('')}</div></details></div></section>
-<footer class="ft">@reiharu(rei78_4e) · <button class="ver" type="button" title="Debugモード切替">v1.2.0</button></footer>`;
+<footer class="ft">@reiharu(rei78_4e) · <button class="ver" type="button" title="Debugモード切替">v2.0.0</button></footer>`;
   $('again').onclick=reset;
   R.querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>{focusId=e.dataset.id;justMet=null;go('result')});
   R.querySelectorAll('.tog').forEach((e,i)=>e.onclick=()=>{const y=e.getBoundingClientRect().top;S.reveal=!S.reveal;draw();const n=$('result').querySelectorAll('.tog')[i];n.focus({preventScroll:true});scrollBy(0,n.getBoundingClientRect().top-y)});
